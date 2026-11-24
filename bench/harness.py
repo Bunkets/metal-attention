@@ -1,0 +1,162 @@
+"""Benchmark harness shared by every script in ``bench/``.
+
+Timing GPU code correctly is subtle, for two reasons that compound:
+
+1. **MLX is lazy.** ``y = f(x)`` only builds a graph; nothing runs until a
+   result is needed (``mx.eval``, ``.item()``, printing, ...). Timing the
+   call to ``f`` alone measures graph construction, not GPU work.
+2. **The GPU is asynchronous.** Even ``mx.eval`` submits work to a command
+   queue. We call ``mx.synchronize()`` so the CPU clock stops only after the
+   GPU has finished.
+
+So one timed sample is: ``t0 = now(); mx.eval(fn()); mx.synchronize();
+t1 = now()``.
+
+That sample also includes a fixed per-``eval`` cost (Python → MLX → Metal
+command buffer → GPU → completion back to the CPU), measured at roughly
+0.2 ms on our M2 (see ``results/bandwidth.json``, ``dispatch_overhead``).
+For a 1 MiB kernel that overhead is most of the sample! Setting ``inner=k``
+puts k independent calls of ``fn`` into one ``eval`` and divides by k: this
+measures *throughput* — what the kernel costs when the GPU queue is kept full,
+as in a real model where hundreds of kernels are queued back to back.
+Caveat: repeating a kernel on the same small input lets later repetitions
+hit in on-chip caches, so batched numbers for small inputs are optimistic. We also run *warmup* iterations first (the first call JIT
+compiles the Metal source and allocates buffers) and report the median and
+p10/p90 of many samples rather than the mean: a few slow outliers (OS
+interrupts, clock ramp-up) would drag a mean around but barely move a median.
+"""
+
+from __future__ import annotations
+
+import json
+import platform
+import statistics
+import subprocess
+import sys
+import time
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+import mlx.core as mx
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+RESULTS_DIR = REPO_ROOT / "results"
+
+
+@dataclass
+class Timing:
+    """Summary statistics of one benchmark, all in seconds."""
+
+    median_s: float
+    p10_s: float
+    p90_s: float
+    min_s: float
+    n_samples: int
+
+
+def percentile(sorted_xs: list[float], q: float) -> float:
+    """Linear-interpolated percentile of an already-sorted list, q in [0, 100]."""
+    if not sorted_xs:
+        raise ValueError("percentile of empty list")
+    if len(sorted_xs) == 1:
+        return sorted_xs[0]
+    pos = (len(sorted_xs) - 1) * q / 100.0
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_xs) - 1)
+    frac = pos - lo
+    return sorted_xs[lo] * (1 - frac) + sorted_xs[hi] * frac
+
+
+def summarize(samples: list[float]) -> Timing:
+    xs = sorted(samples)
+    return Timing(
+        median_s=statistics.median(xs),
+        p10_s=percentile(xs, 10),
+        p90_s=percentile(xs, 90),
+        min_s=xs[0],
+        n_samples=len(xs),
+    )
+
+
+def time_fn(
+    fn: Callable[[], object],
+    *,
+    warmup: int = 5,
+    iters: int = 50,
+    min_time_s: float = 0.0,
+    inner: int = 1,
+) -> Timing:
+    """Time ``fn`` on the GPU. ``fn`` must return an mx.array (or a tree of them).
+
+    Returned times are *per call of fn*: each sample evaluates ``inner``
+    independent calls in a single ``mx.eval`` and divides by ``inner``.
+
+    If ``min_time_s`` > 0, keep sampling past ``iters`` until that much total
+    time has elapsed (useful for very short kernels to get stable stats).
+    """
+    def run() -> None:
+        if inner == 1:
+            mx.eval(fn())
+        else:
+            mx.eval([fn() for _ in range(inner)])
+        mx.synchronize()
+
+    for _ in range(warmup):
+        run()
+
+    samples: list[float] = []
+    start = time.perf_counter()
+    while len(samples) < iters or (time.perf_counter() - start) < min_time_s:
+        t0 = time.perf_counter()
+        run()
+        samples.append((time.perf_counter() - t0) / inner)
+        if len(samples) >= 10 * max(iters, 1):  # hard stop
+            break
+    return summarize(samples)
+
+
+def _git_commit() -> str | None:
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+        )
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain"], cwd=REPO_ROOT, capture_output=True, text=True
+        ).stdout.strip()
+        return out.stdout.strip() + ("-dirty" if dirty else "")
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+def machine_metadata() -> dict:
+    """Everything needed to interpret (and reproduce) a result file."""
+    info = mx.device_info()
+    return {
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "device_name": info.get("device_name"),
+        "gpu_architecture": info.get("architecture"),
+        "memory_size_bytes": info.get("memory_size"),
+        "max_recommended_working_set_bytes": info.get("max_recommended_working_set_size"),
+        "macos_version": platform.mac_ver()[0],
+        "kernel": platform.release(),
+        "machine": platform.machine(),
+        "python": sys.version.split()[0],
+        "mlx_version": mx.__version__,
+        "git_commit": _git_commit(),
+    }
+
+
+def save_results(name: str, payload: dict) -> Path:
+    """Write ``results/<name>.json`` with machine metadata attached."""
+    RESULTS_DIR.mkdir(exist_ok=True)
+    path = RESULTS_DIR / f"{name}.json"
+    doc = {"benchmark": name, "metadata": machine_metadata(), **payload}
+    path.write_text(json.dumps(doc, indent=2) + "\n")
+    return path
+
+
+def timing_dict(t: Timing) -> dict:
+    return asdict(t)
