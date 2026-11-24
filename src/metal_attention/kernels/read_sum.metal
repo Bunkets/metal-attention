@@ -16,14 +16,24 @@
 //          n_vec (int)
 // Outputs: out   (float32, one partial sum per SIMD-group in the grid)
 
+// @@header
+// MLX passes very small inputs (fewer than 8 elements in MLX 0.32.4) in the
+// `constant` address space instead of `device`. Metal forbids casting a pointer
+// between address spaces, so we load float4s through an overloaded helper that
+// works for both.
+inline float4 load_float4(const device float* p, uint i) {
+    return reinterpret_cast<const device float4*>(p)[i];  // one 16-byte load
+}
+inline float4 load_float4(const constant float* p, uint i) {
+    return float4(p[4 * i], p[4 * i + 1], p[4 * i + 2], p[4 * i + 3]);
+}
+
 // @@body
 uint g = thread_position_in_grid.x;
 uint T = threads_per_grid.x;
-const device float4* src = reinterpret_cast<const device float4*>(inp);
-
 float4 acc = float4(0.0f);
 for (uint i = g; i < uint(n_vec); i += T) {
-    acc += src[i];
+    acc += load_float4(inp, i);
 }
 float s = simd_sum(acc.x + acc.y + acc.z + acc.w);
 if (thread_index_in_simdgroup == 0) {

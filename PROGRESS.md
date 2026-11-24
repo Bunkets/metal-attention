@@ -52,3 +52,7 @@
    the run** → machine is a fanless MacBook Air running on battery at 9%, and it entered system sleep
    during a run (`pmset -g log`) → rerun on AC power with cooldowns → *Lesson:* record power source and
    check thermal/power state; a laptop's benchmark numbers are only as good as its power and cooling.
+5. **Metal compile error `reinterpret_cast from 'const constant float *' to 'const device float4 *'` only for
+   4-element inputs** → printed generated signatures with `verbose=True`: MLX 0.32.4 binds inputs with
+   < 8 elements as `const constant T*`, ≥ 8 as `const device T*` → overloaded `load_float4` helper for both
+   address spaces → *Lesson:* Metal pointers carry an address space; test tiny shapes, they take other code paths.
