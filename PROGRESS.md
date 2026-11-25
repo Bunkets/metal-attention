@@ -1,12 +1,12 @@
 # PROGRESS
 
 ## Current milestone
-**Milestone 0 — Setup & hardware characterization** (in progress)
+**Milestone 1 — Metal kernel fundamentals** (in progress). Milestone 0 complete.
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
 |---|-----------|------|-------|-------|-------------|--------|
-| 0 | Setup & hardware characterization | … | … | … | … | … |
+| 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (43 pp) | ✅ |
 | 1 | Metal kernel fundamentals | | | | | |
 | 2 | Attention: math + naive kernel | | | | | |
 | 3 | Flash-decoding | | | | | |
@@ -16,6 +16,11 @@
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-25: **M0 done.** Chapter 0 written by a workflow (3 parallel part writers → compile → 4 independent
+  reviewers: code accuracy, numbers/citations, pedagogy, visual → single fixer; ~125 findings applied), then
+  checked by hand (rendered all 43 pages; fixed eq. 0.4 overlap; ran Solution 10's kernel: correct).
+  Headline numbers: read 83.6 GB/s (median of 5 rounds, 82.6–87.6), copy 84.9 GB/s, dispatch overhead
+  0.2–0.25 ms/eval, matmul fp16 3.16 / fp32 2.80 TFLOP/s. Listings pinned to c8df901.
 - 2026-11-25: Owner plugged in (AC, 80%). Harness now records power source/battery/low-power mode and
   `require_ac_power()` refuses to run on battery; cool-downs between experiments; robust 5-round headline;
   60 s sustained-load test. Matmul now sane (fp16 3.16 > fp32 2.80 TFLOP/s).
@@ -29,8 +34,9 @@
   `uv` and `typst` not installed; system Python 3.13 (miniforge), MLX not installed. git repo initialized.
 
 ## Next
-- On AC power: run tests, rerun `bench.bandwidth` and `bench.compute` (with cooldowns / repeat rounds),
-  plot, commit M0 code; then write Chapter 0 (workflow: draft → independent reviews → fix), compile, verify.
+- M1: code + 217 tests done (vector add, 4 reductions, stable/naive softmax). Run benches
+  (`bench.vector_add`, `bench.reduction`, `bench.softmax`, `bench.plot_m1`), commit code, write Chapter 1.
+- Known nit: roofline plot labels round to integers (84 GB/s); caption in ch00 explains. Change to .1f later.
 
 ## Open problems
 - **FMA probe fp32 ceiling.** Our FMA probe is pinned at 1.46 TFLOP/s fp32 (2.7–2.9 fp16) regardless of

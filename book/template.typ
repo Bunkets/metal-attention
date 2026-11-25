@@ -63,6 +63,22 @@
   ),
 )
 
+// Number the lines of a verbatim listing with the source file's line numbers,
+// starting at `start`. Each line is a grid row, so a line too long for the
+// listing wraps with a hanging indent under the code column, not under the gutter.
+#let numbered(start, body) = {
+  show raw.where(block: true): it => grid(
+    columns: (1.7em, 1fr),
+    column-gutter: 0.8em,
+    row-gutter: 0.62em,
+    ..it.lines.map(l => (
+      align(right, text(fill: ink-2, str(l.number + start - 1))),
+      l.body,
+    )).flatten(),
+  )
+  body
+}
+
 // ---------------------------------------------------------------- exercises
 #let _ex-counter = counter("exercise")
 #let exercise(level, body) = {
@@ -138,7 +154,11 @@
   )
   set text(font: body-font, size: 10.5pt, lang: "en")
   set par(justify: true, leading: 0.62em, spacing: 1.05em)
-  show raw: set text(font: mono-font, size: 8.6pt)
+  show raw: set text(font: mono-font)
+  // Inline code scales with its context (captions, figure labels, small print);
+  // block code keeps a fixed size.
+  show raw.where(block: false): set text(size: 0.82em)
+  show raw.where(block: true): set text(size: 8.6pt)
   show raw.where(block: false): box.with(fill: rgb("#f3f2ee"), inset: (x: 2pt), outset: (y: 2pt), radius: 1.5pt)
 
   // Numbering: sections N.1, N.1.1; equations (N.k); figures N.k.
@@ -161,6 +181,12 @@
   show figure.caption: set text(size: 9pt)
   show figure: set block(breakable: false)
   show figure.where(kind: "listing"): set block(breakable: true)
+  // Listing captions go on top, so a listing split across pages is labelled where it starts.
+  show figure.where(kind: "listing"): set figure.caption(position: top)
+  show figure.where(kind: "listing"): it => {
+    show figure.caption: c => block(sticky: true, c)
+    it
+  }
   show link: set text(fill: accent)
 
   // ---- title block
@@ -188,7 +214,7 @@
   counter(heading).update(0)
   set heading(numbering: (..n) => {
     let n = n.pos()
-    if n.len() == 1 { "Appendix " + numbering("A", ..n) } else { numbering("A.1", ..n) }
+    if n.len() == 1 { "Appendix " + numbering("A", ..n) + ":" } else { numbering("A.1", ..n) }
   })
   body
 }
