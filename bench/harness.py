@@ -117,6 +117,24 @@ def time_fn(
     return summarize(samples)
 
 
+MAX_LIVE_OUT_BYTES = 512 * 2**20
+
+
+def batch_size(out_bytes: int, k: int = 16, max_live: int = MAX_LIVE_OUT_BYTES) -> int:
+    """Largest batch <= k whose live outputs (k * out_bytes) stay under max_live.
+
+    Batched timing keeps every output of the batch alive until the eval
+    finishes; without this cap a 512 MiB-output kernel batched 16x needs 8 GiB
+    (see PROGRESS.md, bug #3).
+    """
+    return max(1, min(k, max_live // max(out_bytes, 1)))
+
+
+def peak_read_gbps() -> float:
+    """The measured memory roof from results/bandwidth.json (Milestone 0)."""
+    return json.loads((RESULTS_DIR / "bandwidth.json").read_text())["summary"]["peak_read_gbps"]
+
+
 def _git_commit() -> str | None:
     try:
         out = subprocess.run(

@@ -36,6 +36,11 @@
 ## Next
 - M1: code + 217 tests done (vector add, 4 reductions, stable/naive softmax). Run benches
   (`bench.vector_add`, `bench.reduction`, `bench.softmax`, `bench.plot_m1`), commit code, write Chapter 1.
+- M1 results: reduction sum 16M fp32 batched: serial 7.2 → tree 47.5 → simd 87.2 GB/s (12.1×); simd_vec 82.5
+  (wins at 256K–1M: 35.8 vs 25.2 / 64.6 vs 53.0; at large n already bandwidth-bound — MAX_GROUPS 64–4096 all
+  73–79). Softmax: SIMD-group-per-row kernel 1.3–2.7× over threadgroup-per-row for cols ≤ 1024. Several
+  batched short-row softmax / vector-add points reach 96–106 GB/s ≥ the DRAM spec → cache-inflated
+  (8–16 MiB inputs reused across the batch); say so in Ch. 1.
 - Known nit: roofline plot labels round to integers (84 GB/s); caption in ch00 explains. Change to .1f later.
 
 ## Open problems
@@ -79,3 +84,8 @@
    and retired → clamp `n_threads` to the number of float4s → *Lesson:* size the grid to the work.
 7. **Hypothesis rejected: "the slow fp32 FMA probe is due to math_mode='safe'".** Same 1.46 TFLOP/s with
    `fast`. *Lesson:* test the cheap hypothesis, record that it failed, move on.
+8. **Short-row fp16 softmax at ~36 GB/s while mx.softmax hit ~90** → fp16 halved the bytes per row but
+   not the time per row: one threadgroup per 128-element row spends its time on 4 barriers and dependent
+   reductions, i.e. latency-bound → new kernel: one SIMD-group per row, row held in registers, simd_max /
+   simd_sum, zero barriers, single read → 72–101 GB/s → *Lesson:* if GB/s scales with bytes-per-item, you
+   are bandwidth-bound; if time-per-item is constant, you are latency/overhead-bound.
