@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import mlx.core as mx
 
-from bench.harness import save_results, time_fn, timing_dict
+from bench.harness import cool_down, require_ac_power, save_results, time_fn, timing_dict
 from metal_attention.ops import probes
 
 FMA_THREADS = 1 << 20
@@ -23,9 +23,15 @@ MATMUL_N = [256, 512, 1024, 2048, 4096]
 DTYPES = {"float32": mx.float32, "float16": mx.float16, "bfloat16": mx.bfloat16}
 
 
+COOL_S = 10
+
+
 def main() -> None:
+    require_ac_power()
+    cool_down(COOL_S)
     fma_rows = []
     for name in ("float32", "float16"):
+        cool_down(COOL_S / 2)
         seed = mx.random.uniform(shape=(FMA_THREADS,)).astype(DTYPES[name])
         mx.eval(seed)
         for iters in FMA_ITERS:
@@ -37,6 +43,7 @@ def main() -> None:
 
     mm_rows = []
     for name, dt in DTYPES.items():
+        cool_down(COOL_S)
         for n in MATMUL_N:
             a = mx.random.normal((n, n)).astype(dt)
             b = mx.random.normal((n, n)).astype(dt)

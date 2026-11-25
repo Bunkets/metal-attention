@@ -131,6 +131,40 @@ def _git_commit() -> str | None:
         return None
 
 
+def power_state() -> dict:
+    """Power source and Low Power Mode (macOS ``pmset``). A fanless laptop on a
+    low battery can throttle hard, so every result records this."""
+    out: dict = {"power_source": None, "battery_percent": None, "low_power_mode": None}
+    try:
+        batt = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True).stdout
+        if "AC Power" in batt:
+            out["power_source"] = "AC"
+        elif "Battery Power" in batt:
+            out["power_source"] = "battery"
+        for tok in batt.replace(";", " ").split():
+            if tok.endswith("%") and tok[:-1].isdigit():
+                out["battery_percent"] = int(tok[:-1])
+        for line in subprocess.run(["pmset", "-g"], capture_output=True, text=True).stdout.splitlines():
+            if line.strip().startswith("lowpowermode"):
+                out["low_power_mode"] = line.split()[-1] == "1"
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def require_ac_power() -> None:
+    """Refuse to benchmark on battery (numbers would not be comparable)."""
+    ps = power_state()
+    if ps["power_source"] == "battery" or ps["low_power_mode"]:
+        raise SystemExit(f"Refusing to benchmark: {ps}. Plug in and disable Low Power Mode.")
+
+
+def cool_down(seconds: float) -> None:
+    """Idle so a fanless chip sheds heat before the next experiment."""
+    mx.synchronize()
+    time.sleep(seconds)
+
+
 def machine_metadata() -> dict:
     """Everything needed to interpret (and reproduce) a result file."""
     info = mx.device_info()
@@ -146,7 +180,16 @@ def machine_metadata() -> dict:
         "python": sys.version.split()[0],
         "mlx_version": mx.__version__,
         "git_commit": _git_commit(),
+        "hw_model": _sysctl("hw.model"),
+        **power_state(),
     }
+
+
+def _sysctl(key: str) -> str | None:
+    try:
+        return subprocess.run(["sysctl", "-n", key], capture_output=True, text=True).stdout.strip() or None
+    except FileNotFoundError:
+        return None
 
 
 def save_results(name: str, payload: dict) -> Path:

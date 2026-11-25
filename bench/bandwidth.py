@@ -12,8 +12,12 @@ Experiments:
    Our Metal kernels and MLX built-ins (``x * 1.0`` and ``mx.sum``) side by side.
 3. **Parallelism sweep:** read 256 MiB with 1K → 1M threads. Too few threads in
    flight cannot hide DRAM latency, and bandwidth collapses.
-4. **Headline:** best *batched* median read bandwidth over sizes ≥ 128 MiB
-   (far larger than any on-chip cache, so every byte really comes from DRAM).
+4. **Headline (robust):** ``HEADLINE_ROUNDS`` interleaved rounds of batched
+   read / copy of 256 MiB (far larger than any on-chip cache, so every byte
+   really comes from DRAM) with a cool-down between rounds. The headline is
+   the median over rounds of each round's median; min/max show the spread.
+5. **Sustained load:** read 256 MiB back to back for ``SUSTAIN_S`` seconds and
+   log bandwidth over time. Our M2 is a *fanless* MacBook Air: does it throttle?
 
 Bytes moved: copy = read N + write N = 2N; read = N (+ negligible partial sums).
 Run:  uv run python -m bench.bandwidth
@@ -23,7 +27,10 @@ from __future__ import annotations
 
 import mlx.core as mx
 
-from bench.harness import save_results, time_fn, timing_dict
+import statistics
+import time
+
+from bench.harness import cool_down, require_ac_power, save_results, time_fn, timing_dict
 from metal_attention.ops import probes
 
 MiB = 1 << 20
@@ -39,6 +46,10 @@ BATCH = 16
 # hard way: 16 x 512 MiB copies = 8 GiB of outputs sent the M2 into swap.)
 MAX_LIVE_OUT = 512 * MiB
 OVERHEAD_BATCHES = [1, 2, 4, 8, 16, 32, 64]
+HEADLINE_MIB = 256
+HEADLINE_ROUNDS = 5
+SUSTAIN_S = 60
+COOL_S = 10
 
 
 def gbps(nbytes: int, seconds: float) -> float:
@@ -82,7 +93,41 @@ def sweep(kind: str, sizes: list[int], impls: dict) -> list[dict]:
     return rows
 
 
+def headline(rounds: int) -> dict:
+    x = make(HEADLINE_MIB)
+    n = HEADLINE_MIB * MiB
+    k_copy = max(1, min(BATCH, MAX_LIVE_OUT // n))
+    per_round = {"read": [], "copy": [], "mlx_sum": []}
+    for r in range(rounds):
+        cool_down(COOL_S / 2)
+        t = time_fn(lambda: probes.read_sum(x), warmup=2, iters=15, inner=BATCH)
+        per_round["read"].append(gbps(n, t.median_s))
+        t = time_fn(lambda: probes.copy(x), warmup=2, iters=15, inner=k_copy)
+        per_round["copy"].append(gbps(2 * n, t.median_s))
+        t = time_fn(lambda: mx.sum(x), warmup=2, iters=15, inner=BATCH)
+        per_round["mlx_sum"].append(gbps(n, t.median_s))
+        print(f"headline round {r}: " + "  ".join(f"{k}={v[-1]:.1f}" for k, v in per_round.items()))
+    del x
+    return {k: {"rounds_gbps": v, "median_gbps": statistics.median(v), "min_gbps": min(v), "max_gbps": max(v)}
+            for k, v in per_round.items()}
+
+
+def sustained(seconds: float) -> list[dict]:
+    x = make(HEADLINE_MIB)
+    out, t0 = [], time.perf_counter()
+    while time.perf_counter() - t0 < seconds:
+        t = time_fn(lambda: probes.read_sum(x), warmup=0, iters=3, inner=BATCH)
+        out.append({"t_s": time.perf_counter() - t0, "gbps": gbps(HEADLINE_MIB * MiB, t.median_s)})
+    del x
+    print(f"sustained: first {out[0]['gbps']:.1f}  last {out[-1]['gbps']:.1f}  "
+          f"min {min(o['gbps'] for o in out):.1f} GB/s over {len(out)} samples")
+    return out
+
+
 def main() -> None:
+    require_ac_power()
+    cool_down(COOL_S)
+
     # 1. dispatch overhead
     tiny = make(1)[:1024]
     mx.eval(tiny)
@@ -93,10 +138,13 @@ def main() -> None:
         print(f"overhead: {k:3d} calls/eval -> {t.median_s * 1e6:7.1f} us per call")
 
     # 2. size sweeps
+    cool_down(COOL_S)
     rows = sweep("copy", COPY_SIZES, {"metal_copy_float4": probes.copy, "mlx_multiply_by_one": lambda x: x * 1.0})
+    cool_down(COOL_S)
     rows += sweep("read", READ_SIZES, {"metal_read_sum_float4": probes.read_sum, "mlx_sum": mx.sum})
 
     # 3. parallelism sweep
+    cool_down(COOL_S)
     threads_rows = []
     x = make(THREAD_SWEEP_MIB)
     for nt in THREAD_SWEEP:
@@ -107,29 +155,29 @@ def main() -> None:
         print(f"read 256 MiB with {nt:8d} threads: {r['gbps_median']:6.1f} GB/s")
     del x
 
-    # 4. headline
-    def best(kind: str, impl: str) -> dict:
-        c = [r for r in rows if r["kind"] == kind and r["impl"] == impl
-             and r["mode"] == "batched" and r["size_mib"] >= HEADLINE_MIN_MIB]
-        return max(c, key=lambda r: r["gbps_median"])
+    # 4. headline (robust, interleaved rounds)
+    head = headline(HEADLINE_ROUNDS)
 
-    br, bc = best("read", "metal_read_sum_float4"), best("copy", "metal_copy_float4")
-    bm = best("read", "mlx_sum")
+    # 5. sustained
+    cool_down(COOL_S)
+    sus = sustained(SUSTAIN_S)
+
     summary = {
-        "peak_read_gbps": br["gbps_median"],
-        "peak_read_at_mib": br["size_mib"],
-        "peak_copy_gbps": bc["gbps_median"],
-        "peak_copy_at_mib": bc["size_mib"],
-        "mlx_sum_best_read_gbps": bm["gbps_median"],
+        "peak_read_gbps": head["read"]["median_gbps"],
+        "peak_read_range_gbps": [head["read"]["min_gbps"], head["read"]["max_gbps"]],
+        "peak_copy_gbps": head["copy"]["median_gbps"],
+        "peak_copy_range_gbps": [head["copy"]["min_gbps"], head["copy"]["max_gbps"]],
+        "mlx_sum_read_gbps": head["mlx_sum"]["median_gbps"],
         "dispatch_overhead_us_single": overhead[0]["median_s"] * 1e6,
-        "definition": (f"best batched (<= {BATCH} calls/eval) median over sizes >= "
-                       f"{HEADLINE_MIN_MIB} MiB, our Metal kernels"),
+        "sustained_min_gbps": min(o["gbps"] for o in sus),
+        "definition": (f"median over {HEADLINE_ROUNDS} interleaved rounds (cool-down between) of the "
+                       f"batched median, {HEADLINE_MIB} MiB, our Metal kernels"),
         "apple_spec_gbps": 100.0,
         "apple_spec_note": "Apple's published M2 unified-memory bandwidth (spec sheet, not measured here).",
     }
     print(summary)
-    save_results("bandwidth", {"summary": summary, "dispatch_overhead": overhead,
-                               "sweep": rows, "thread_sweep": threads_rows})
+    save_results("bandwidth", {"summary": summary, "headline": head, "dispatch_overhead": overhead,
+                               "sweep": rows, "thread_sweep": threads_rows, "sustained": sus})
 
 
 if __name__ == "__main__":

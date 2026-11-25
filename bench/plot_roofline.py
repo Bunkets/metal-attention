@@ -1,7 +1,7 @@
 """Plot Milestone-0 figures from results/bandwidth.json and results/compute.json.
 
 Outputs (results/plots/): roofline, bandwidth_vs_size, thread_sweep,
-dispatch_overhead, matmul_throughput   (.svg + .png)
+dispatch_overhead, matmul_throughput, sustained_read   (.svg + .png)
 Run:  uv run python -m bench.plot_roofline
 """
 
@@ -14,19 +14,21 @@ from bench.plotting import INK_2, SERIES, load, plt, save, style
 
 def roofline(bw: dict, cp: dict) -> None:
     peak_bw = bw["summary"]["peak_read_gbps"]                 # GB/s
+    # Compute roofs: the best measured matmul (the spec's "peak-ish compute").
+    # The FMA probe is drawn dashed: it does NOT reach matmul throughput in fp32
+    # (see PROGRESS.md, open problems), so it is shown but not used as the roof.
     roofs = [
-        ("FMA probe, fp16", cp["summary"]["fma_peak_tflops_fp16"] * 1e3, SERIES[1]),
-        ("FMA probe, fp32", cp["summary"]["fma_peak_tflops_fp32"] * 1e3, SERIES[0]),
+        ("mx.matmul fp16 (best)", cp["summary"]["matmul_best_tflops_fp16"] * 1e3, SERIES[1], "-"),
+        ("mx.matmul fp32 (best)", cp["summary"]["matmul_best_tflops_fp32"] * 1e3, SERIES[0], "-"),
+        ("FMA probe fp32", cp["summary"]["fma_peak_tflops_fp32"] * 1e3, SERIES[2], "--"),
     ]
     ai = np.logspace(-2, 3, 400)
     fig, ax = plt.subplots(figsize=(6.4, 4.0))
-    for label, peak, color in roofs:
+    for label, peak, color, ls in roofs:
         y = np.minimum(ai * peak_bw, peak)
-        ax.plot(ai, y, color=color, label=f"{label}: {peak / 1e3:.2f} TFLOP/s")
         ridge = peak / peak_bw
+        ax.plot(ai, y, ls, color=color, label=f"{label}: {peak / 1e3:.2f} TFLOP/s, ridge {ridge:.0f} FLOP/B")
         ax.plot([ridge], [peak], "o", color=color, markersize=6, markeredgecolor="white", markeredgewidth=1.5)
-        ax.annotate(f"ridge ≈ {ridge:.0f} FLOP/B", (ridge, peak), textcoords="offset points",
-                    xytext=(6, -14), color=INK_2, fontsize=8)
     # Measured matmul points: AI = 2n^3 / (3 n^2 * itemsize)  (compulsory traffic only)
     sizes = {"float32": 4, "float16": 2}
     markers = {"float32": "s", "float16": "^"}
@@ -42,13 +44,16 @@ def roofline(bw: dict, cp: dict) -> None:
     ax.set_ylabel("Attainable performance (GFLOP/s)")
     ax.set_title(f"Measured roofline, Apple M2 (memory roof {peak_bw:.0f} GB/s)", loc="left")
     ax.set_ylim(1, 1e4)
-    ax.legend(loc="lower right", fontsize=8)
+    ax.text(0.02, peak_bw * 0.02 * 3.2, f"memory roof: {peak_bw:.0f} GB/s × intensity",
+            rotation=33, color=INK_2, fontsize=8)
+    ax.legend(loc="lower right", fontsize=7.5)
     save(fig, "roofline")
 
 
 def bandwidth_vs_size(bw: dict) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.2), sharey=True)
     for ax, kind in zip(axes, ("read", "copy")):
+        # metal_* sorts before mlx_*, so our kernel is always SERIES[0]
         impls = sorted({r["impl"] for r in bw["sweep"] if r["kind"] == kind})
         i = 0
         for impl in impls:
@@ -62,9 +67,16 @@ def bandwidth_vs_size(bw: dict) -> None:
         ax.set_xscale("log", base=2)
         ax.set_xlabel("Data size (MiB)")
         ax.set_title(f"{kind}", loc="left")
-        ax.legend(fontsize=6.5, loc="lower right")
+    from matplotlib.lines import Line2D
+    legend = [
+        Line2D([], [], color=SERIES[0], marker="o", label="our Metal kernel (read_sum / copy)"),
+        Line2D([], [], color=SERIES[1], marker="o", label="MLX built-in (mx.sum / x * 1.0)"),
+        Line2D([], [], color=INK_2, ls="-", label="batched (throughput)"),
+        Line2D([], [], color=INK_2, ls="--", label="single dispatch (incl. overhead)"),
+    ]
+    fig.legend(handles=legend, loc="upper center", ncol=2, fontsize=7.5, bbox_to_anchor=(0.5, 0.0))
     axes[0].set_ylabel("Effective bandwidth (GB/s)")
-    axes[0].set_ylim(0, 110)
+    axes[0].set_ylim(0, 125)
     save(fig, "bandwidth_vs_size")
 
 
@@ -105,6 +117,17 @@ def matmul_throughput(cp: dict) -> None:
     save(fig, "matmul_throughput")
 
 
+def sustained(bw: dict) -> None:
+    rows = bw["sustained"]
+    fig, ax = plt.subplots(figsize=(5.2, 3.0))
+    ax.plot([r["t_s"] for r in rows], [r["gbps"] for r in rows], "-", color=SERIES[0])
+    ax.set_xlabel("Time since start of sustained load (s)")
+    ax.set_ylabel("Read bandwidth (GB/s)")
+    ax.set_ylim(0, 110)
+    ax.set_title("Sustained 256 MiB reads on a fanless M2", loc="left")
+    save(fig, "sustained_read")
+
+
 def main() -> None:
     style()
     bw, cp = load("bandwidth"), load("compute")
@@ -113,6 +136,7 @@ def main() -> None:
     thread_sweep(bw)
     dispatch_overhead(bw)
     matmul_throughput(cp)
+    sustained(bw)
     print("wrote results/plots/")
 
 

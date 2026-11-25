@@ -16,11 +16,14 @@
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-25: Owner plugged in (AC, 80%). Harness now records power source/battery/low-power mode and
+  `require_ac_power()` refuses to run on battery; cool-downs between experiments; robust 5-round headline;
+  60 s sustained-load test. Matmul now sane (fp16 3.16 > fp32 2.80 TFLOP/s).
 - 2026-11-24 (later): brew-installed uv 0.13.9 + typst 0.15.1 (owner approved). `.venv` (Python 3.12) with
   mlx==0.32.4, numpy==2.4.6, matplotlib==3.11.2, pytest==9.2.0. Wrote kernel loader, probe kernels
   (copy / read_sum / fma_peak), `bench/harness.py` (single + batched timing), `bench/bandwidth.py`,
   `bench/compute.py`, `bench/plot_roofline.py`, tests, `book/template.typ`.
-  **Benchmark runs so far are INVALID** — taken on battery at ≤ 9% charge on a fanless MacBook Air
+  **Battery-run benchmarks were INVALID** — taken on battery at ≤ 9% charge on a fanless MacBook Air
   (Mac14,15); results noisy and inconsistent (see bugs #3–#4). Must rerun on AC power.
 - 2026-11-24: Session start. Machine: Apple M2, 8 GB, macOS 15.6 (Darwin 24.6), Xcode Metal toolchain present.
   `uv` and `typst` not installed; system Python 3.13 (miniforge), MLX not installed. git repo initialized.
@@ -30,9 +33,18 @@
   plot, commit M0 code; then write Chapter 0 (workflow: draft → independent reviews → fix), compile, verify.
 
 ## Open problems
-- fp32 FMA probe (1.47 TFLOP/s) < fp32 matmul (2.82) and fp16 matmul (1.43) < fp32 matmul in the battery
-  run — re-check on AC before interpreting (register pressure of 8×float4 chains is a hypothesis).
-- `mx.sum` batched at 128 MiB reads at ~15 GB/s, reproduced twice. Investigate (not our kernel).
+- **FMA probe fp32 ceiling.** Our FMA probe is pinned at 1.46 TFLOP/s fp32 (2.7–2.9 fp16) regardless of
+  vector width (scalar vs float4), number of independent chains (2–32), math_mode (safe/fast), `fma()` vs
+  `a*b+c`, and threadgroup size (32–1024) — while `mx.matmul` fp32 reaches 2.80 TFLOP/s on the same
+  machine. Unexplained; not guessing. Roofline uses best measured matmul as the compute roof (spec says
+  "peak-ish compute with a matmul"); FMA probe shown dashed. Candidate follow-up: matmul via
+  `simdgroup_matrix` (Ch. 1 exercise?).
+- **Run-to-run noise ≈ ±10%** on this laptop with other apps open (sustained 60 s read: median 81 GB/s,
+  dips to 38–60 GB/s that recover within seconds; no monotonic thermal decline). Headline bandwidth is the
+  median over 5 interleaved rounds with min/max recorded.
+- One-off batched copy at 256 MiB measured 112 GB/s (> the ~102 GB/s LPDDR5 limit); 5 reruns gave
+  63–80 GB/s. Treated as a timing artifact; kept in the raw JSON for honesty.
+- `mx.sum` at 128 MiB batched read at ~15 GB/s in the two *battery* runs; normal (92 GB/s) on AC.
 
 ## Bugs & lessons
 <!-- Format: **symptom** → diagnosis → fix → lesson -->
@@ -56,3 +68,8 @@
    4-element inputs** → printed generated signatures with `verbose=True`: MLX 0.32.4 binds inputs with
    < 8 elements as `const constant T*`, ≥ 8 as `const device T*` → overloaded `load_float4` helper for both
    address spaces → *Lesson:* Metal pointers carry an address space; test tiny shapes, they take other code paths.
+6. **Read kernel slower than `mx.sum` on small inputs (11 vs 15 GB/s at 1 MiB, batched)** → the grid was
+   fixed at 1M threads; for 1 MiB (64K float4s) ~94% of threads had no work but still had to be launched
+   and retired → clamp `n_threads` to the number of float4s → *Lesson:* size the grid to the work.
+7. **Hypothesis rejected: "the slow fp32 FMA probe is due to math_mode='safe'".** Same 1.46 TFLOP/s with
+   `fast`. *Lesson:* test the cheap hypothesis, record that it failed, move on.

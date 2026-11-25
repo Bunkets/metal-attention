@@ -55,6 +55,10 @@ def read_sum(x: mx.array, n_threads: int = 1024 * 1024) -> mx.array:
     assert x.dtype == mx.float32 and x.size % 4 == 0
     assert n_threads % THREADGROUP == 0
     n_vec = x.size // 4
+    # Never launch more threads than there are float4s: for a 1 MiB input a
+    # fixed 1M-thread grid leaves ~94% of threads idle, and launching them
+    # costs time (bug #6 in PROGRESS.md).
+    n_threads = min(n_threads, _ceil_to(n_vec, THREADGROUP))
     (out,) = _read_sum(
         inputs=[x, n_vec],
         grid=(n_threads, 1, 1),
