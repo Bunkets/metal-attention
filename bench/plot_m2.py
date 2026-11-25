@@ -77,11 +77,13 @@ def decode_roofline(d: dict, bw: dict, cp: dict) -> None:
     ax.set_xlim(1, 300)
     ax.set_ylim(10, 5000)
     ax.axvline(pi / beta, color=INK_2, ls=":", lw=1)
-    ax.text(pi / beta * 1.08, 15, f"ridge {pi / beta:.0f} FLOP/B", fontsize=7.5, color=INK_2)
+    ax.text(pi / beta * 1.08, 1500, f"ridge {pi / beta:.0f} FLOP/B", fontsize=7.5, color=INK_2)
     ax.set_xlabel("Arithmetic intensity (FLOP / byte of KV cache) = Hq / Hkv for fp16")
     ax.set_ylabel("GFLOP/s")
     ax.set_title(f"Decode attention on the measured roofline (L = {L})", loc="left")
-    ax.legend(fontsize=6.5, loc="lower right")
+    # Opaque legend in the empty lower-right corner (the ridge label sits above it, under the flat roof).
+    ax.legend(fontsize=6.5, loc="lower right", frameon=True, framealpha=1.0, facecolor="white",
+              edgecolor="#d4d3ce")
     save(fig, "m2_decode_roofline")
 
 
