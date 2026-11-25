@@ -1,13 +1,13 @@
 # PROGRESS
 
 ## Current milestone
-**Milestone 1 — Metal kernel fundamentals** (in progress). Milestone 0 complete.
+**Milestone 2 — Attention: math + naive kernel** (in progress). Milestones 0–1 complete.
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
 |---|-----------|------|-------|-------|-------------|--------|
 | 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (43 pp) | ✅ |
-| 1 | Metal kernel fundamentals | | | | | |
+| 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (51 pp) | ✅ |
 | 2 | Attention: math + naive kernel | | | | | |
 | 3 | Flash-decoding | | | | | |
 | 4 | Paged KV cache | | | | | |
@@ -16,6 +16,8 @@
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-25: **M1 done.** Chapter 1 (51 pp) via the parameterized chapter workflow; listings pinned to 9cea1a5;
+  hand-checked rendered pages. Template: wrapped listing lines get a hanging indent (Ch. 0 PDF rebuilt).
 - 2026-11-25: **M0 done.** Chapter 0 written by a workflow (3 parallel part writers → compile → 4 independent
   reviewers: code accuracy, numbers/citations, pedagogy, visual → single fixer; ~125 findings applied), then
   checked by hand (rendered all 43 pages; fixed eq. 0.4 overlap; ran Solution 10's kernel: correct).
@@ -34,8 +36,9 @@
   `uv` and `typst` not installed; system Python 3.13 (miniforge), MLX not installed. git repo initialized.
 
 ## Next
-- M1: code + 217 tests done (vector add, 4 reductions, stable/naive softmax). Run benches
-  (`bench.vector_add`, `bench.reduction`, `bench.softmax`, `bench.plot_m1`), commit code, write Chapter 1.
+- M2: reference attention (MHA/GQA, causal prefill, decode) + naive decode kernel + 103 tests done.
+  Run `bench.decode_naive`, plot, commit, Chapter 2. Note for M7: mlx-lm KV cache is a slice of a
+  preallocated buffer; ensure_row_contiguous=True would copy it every step — handle strides then.
 - M1 results: reduction sum 16M fp32 batched: serial 7.2 → tree 47.5 → simd 87.2 GB/s (12.1×); simd_vec 82.5
   (wins at 256K–1M: 35.8 vs 25.2 / 64.6 vs 53.0; at large n already bandwidth-bound — MAX_GROUPS 64–4096 all
   73–79). Softmax: SIMD-group-per-row kernel 1.3–2.7× over threadgroup-per-row for cols ≤ 1024. Several

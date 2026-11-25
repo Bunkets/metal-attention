@@ -73,7 +73,8 @@
     row-gutter: 0.62em,
     ..it.lines.map(l => (
       align(right, text(fill: ink-2, str(l.number + start - 1))),
-      l.body,
+      // Continuation rows of a wrapped line hang 4 columns past the line's own indentation.
+      par(hanging-indent: (l.text.find(regex("^ *")).len() + 4) * 0.602em, l.body),
     )).flatten(),
   )
   body
