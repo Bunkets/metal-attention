@@ -9,13 +9,16 @@
 | 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (43 pp) | ✅ |
 | 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (51 pp) | ✅ |
 | 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
-| 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | … ch03 | code ✅ a0b60be |
+| 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
 | 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | | code ✅ |
-| 5 | Quantized KV cache | | | | | |
-| 6 | MLA decode | | | | | |
+| 5 | Quantized KV cache | ✅ | ✅ 176 | pending (AC) | | code ✅ |
+| 6 | MLA decode | ✅ | ✅ 70 | pending (AC) | | code ✅ |
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-25 (evening): Ch. 3 done (53 pp). mlx-lm==0.32.2 installed; Qwen2.5-1.5B-Instruct-4bit downloaded
+  (owner approved, ~880 MB, HF cache). M5/M6 benches refused to start: machine on battery (guard works) —
+  waiting for AC.
 - 2026-11-25: **M2 done** (Ch. 2, 45 pp; hot/cold table now from bench/gpu_clock.py). **M3 code done**: v0..v6 +
   auto; at L=32768 v6/SDPA = 1.055 (Llama-3.2-1B), 1.008 (Qwen2.5-1.5B), 1.053 (Llama-3-8B); auto/SDPA over all L
   0.82–1.07 (short L slower: two launches). **M4 code done**: PagedKVCache (free list, refcounts, fork, COW) +
@@ -133,3 +136,22 @@
    MLX kernels — contention. Fix: decode_flash now interleaves all implementations over 3 rounds and
    reports the median of round medians; benchmarks run only when nothing else uses the GPU.
    *Lesson:* a measurement that disagrees with itself is the cheapest bug detector you have.
+16. **`Thread group size (1024) is greater than the maximum allowed threads per threadgroup (448)`** (MLA
+   staged kernel, 40 heads → 32 SIMD-groups). The per-PIPELINE limit (Metal's maxTotalThreadsPerThreadgroup)
+   depends on the compiled kernel's register/threadgroup-memory use; 1024 is only the hardware ceiling →
+   default 8 SIMD-groups → *Lesson:* a kernel's resource use sets its maximum launch shape.
+17. **`Threadgroup memory size (36864) exceeds the maximum threadgroup memory allowed (32768)`** — a 16-row
+   fp32 tile of 576-wide latent rows. → tile = min(tile, 32 KiB / row bytes). *Lesson:* 32 KiB of
+   threadgroup memory on this GPU; size tiles by bytes, not rows.
+18. **MLA staged kernel slow: 16 heads 2.7 ms (L=32768, 0.42 TFLOP/s); 128 heads > 130 ms.** After absorption
+   all H heads read every latent row: intensity ≈ 1.9·H FLOP/byte (30 at H=16, 240 at H=128) — at or past
+   the ridge (~38). Per-lane state grows with heads per SIMD-group (H=128 → 16 heads/lane-set → spills).
+   → rewrite as two small GEMMs per tile with simdgroup_matrix 8×8 MMA (half inputs, fp32 accumulators,
+   diag(corr) rescale as an MMA): 1.42 ms / 9.8 ms (0.8–0.93 TFLOP/s). *Lesson:* when absorption turns a
+   memory-bound op compute-bound, switch to the matrix unit.
+- M5 code: group-wise asymmetric int8/int4 quantization (fp16 scale+zero per group of 32/64/128),
+  quantize-on-append (QuantKVCache contiguous; QuantPagedKVCache via _write/_copy_block hooks),
+  decode_quant.metal = v6 + fused dequant, PAGED template flag. Kernel vs dequantized reference ≤ 6e-5;
+  176 tests. Bench pending (GPU busy with chapter workflow).
+- M6 code: reference MLA (naive and absorbed; identity to 1e-16), RoPE helper, staged + MMA kernels;
+  70 tests. Shapes verified against HF config.json of DeepSeek-V2-Lite (16 heads) and DeepSeek-V2 (128).

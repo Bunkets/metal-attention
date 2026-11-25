@@ -106,7 +106,6 @@ class PagedKVCache:
         if k.ndim == 2:
             k, v = k[:, None, :], v[:, None, :]
         assert k.shape == v.shape and k.shape[0] == self.n_kv_heads and k.shape[2] == self.head_dim
-        k, v = k.astype(self.dtype), v.astype(self.dtype)
         s = self._seqs[seq]
         n, done = k.shape[1], 0
         while done < n:
@@ -116,17 +115,26 @@ class PagedKVCache:
             elif self._ref[s.blocks[-1]] > 1:
                 self._copy_on_write(s)                   # partially filled and shared
             take = min(self.block_size - slot, n - done)
-            b = s.blocks[-1]
-            self.k_pool[b, :, slot:slot + take, :] = k[:, done:done + take, :]
-            self.v_pool[b, :, slot:slot + take, :] = v[:, done:done + take, :]
+            self._write(s.blocks[-1], slot, k[:, done:done + take, :], v[:, done:done + take, :])
             s.length += take
             done += take
+
+    # Storage hooks: subclasses with a different pool format (e.g. quantized,
+    # Milestone 5) override these two; all bookkeeping above is shared.
+    def _write(self, block: int, slot: int, k: mx.array, v: mx.array) -> None:
+        n = k.shape[1]
+        k, v = k.astype(self.dtype), v.astype(self.dtype)
+        self.k_pool[block, :, slot:slot + n, :] = k
+        self.v_pool[block, :, slot:slot + n, :] = v
+
+    def _copy_block(self, dst: int, src: int) -> None:
+        self.k_pool[dst] = self.k_pool[src]
+        self.v_pool[dst] = self.v_pool[src]
 
     def _copy_on_write(self, s: _Seq) -> None:
         old = s.blocks[-1]
         new = self._alloc()
-        self.k_pool[new] = self.k_pool[old]
-        self.v_pool[new] = self.v_pool[old]
+        self._copy_block(new, old)
         self._release(old)
         s.blocks[-1] = new
 
