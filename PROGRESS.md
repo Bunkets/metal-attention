@@ -101,3 +101,30 @@
    **Consequence:** M0's dispatch-overhead numbers (cold k=1: 283 µs vs hot 194 µs) and M1's small-size
    points were measured partly cold. Large-transfer numbers (M0 roof 83.6 GB/s) are unaffected.
    TODO before final book: re-run M0 overhead/sweeps + M1 benches with the hot protocol and revise Ch. 0/1.
+10. **Hypothesis rejected: "split-K is slow because the merge kernel is latency-bound".** Timed the two
+   kernels separately (Qwen shape, L=32768): merge 31–41 µs at any split count; the PARTIAL kernel grew
+   732 → 2210 µs from 2 → 128 splits. *Lesson:* time the pieces before optimizing one.
+11. **More splits made split-K slower (Qwen, 46 → 15 GB/s from S=2 to S≥32).** Arithmetic: 6 query heads
+   share each KV head; at 128 splits 6 × 33.5 MB / 2.21 ms ≈ 91 GB/s — the DRAM roof. With few splits
+   the 6 heads' threadgroups run concurrently and share rows via cache; with many they don't → v3 reads
+   K/V once per KV head for all GROUP heads. *Lesson:* compute the bytes your kernel REALLY moves.
+12. **v3 (GQA sharing) fast for Llama (GROUP 4) but 28 GB/s for Qwen (GROUP 6).** Experiment: fixed KV,
+   GROUP 1..8 in one threadgroup: ~430 µs for GROUP ≤ 5, ~1200 µs for GROUP ≥ 6 → register-pressure
+   cliff (per-thread state grows with GROUP) → v4 caps heads per threadgroup at 4 (two threadgroups of 3
+   for Qwen): 26 → 42 GB/s, but the two threadgroups each pull K/V from DRAM (2 × traffic ≈ 42 GB/s
+   effective) → v5 puts both head chunks in ONE threadgroup (SIMD-group pairs on the same key): 67 GB/s,
+   on par with SDPA. *Lesson:* a cliff in a sweep is a resource limit; find which one.
+13. **v6 vectorized loads (half4) gave no measurable gain** (±3%) — the compiler/memory system already
+   coalesce E-element slices. Split heuristic sweep: (min_chunk 256, target 128 threadgroups) best
+   geomean; short L stays overhead-bound (2 kernels; Qwen L=1024: 15.6 vs SDPA 20.6 GB/s).
+14. **v6 slow at GROUP 5, 7, 8 (2-3x) but fast at 6** (group-cliff experiment). Cause: head loops bounded by
+   the runtime `n_h` (or `break` at n_h) are not fully unrolled → per-head register arrays indexed
+   dynamically → leave registers. Even splits (GROUP 6, 8) let the compiler prove n_h == HPT; uneven
+   (5 = 3+2, 7 = 4+3) don't. Fix: always run all HPT heads (missing heads get q = 0), guard only the writes
+   → v6 flat 450–630 µs for GROUP 1–8. *Lesson:* register arrays need compile-time indices; keep loop
+   bounds compile-time and predicate instead.
+15. **Same kernel, two numbers: `auto` (= v1 at L ≤ 2048) measured 18 GB/s and v1 32 GB/s in one run**
+   (Llama-3.2-1B, L=1024). Cause: benchmarks ran while chapter-writing agents compiled Typst and ran
+   MLX kernels — contention. Fix: decode_flash now interleaves all implementations over 3 rounds and
+   reports the median of round medians; benchmarks run only when nothing else uses the GPU.
+   *Lesson:* a measurement that disagrees with itself is the cheapest bug detector you have.
