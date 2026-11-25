@@ -92,3 +92,12 @@
    reductions, i.e. latency-bound → new kernel: one SIMD-group per row, row held in registers, simd_max /
    simd_sum, zero barriers, single read → 72–101 GB/s → *Lesson:* if GB/s scales with bytes-per-item, you
    are bandwidth-bound; if time-per-item is constant, you are latency/overhead-bound.
+9. **Naive decode on llama3-8b shape: 279 µs at L=512 but 141 µs at L=1024 (non-monotonic); SDPA 60 µs at
+   L=128 even batched** → hypothesis: GPU clock (DVFS) drops between short bursts. Test: same kernel after
+   2 s idle vs after 1 s of sustained 64 MiB copies: SDPA L=128 96 → 49 µs, L=512 145 → 71 µs; 256 MiB
+   read unchanged (92 GB/s, the kernel heats the GPU itself) → harness `gpu_heat()`; `time_fn` now heats
+   1 s before warmup and re-heats 10 ms before every sample (defaults); two repeats agree within ~2% →
+   *Lesson:* a GPU's clock is a hidden variable; time short kernels on a GPU kept as busy as in production.
+   **Consequence:** M0's dispatch-overhead numbers (cold k=1: 283 µs vs hot 194 µs) and M1's small-size
+   points were measured partly cold. Large-transfer numbers (M0 roof 83.6 GB/s) are unaffected.
+   TODO before final book: re-run M0 overhead/sweeps + M1 benches with the hot protocol and revise Ch. 0/1.

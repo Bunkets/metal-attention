@@ -23,14 +23,14 @@ def test_summarize_orders_stats():
 
 def test_time_fn_counts_samples_and_is_positive():
     x = mx.ones((1024,))
-    t = harness.time_fn(lambda: x + 1, warmup=1, iters=7)
+    t = harness.time_fn(lambda: x + 1, warmup=1, iters=7, heat_s=0, rewarm_s=0)
     assert t.n_samples == 7
     assert t.median_s > 0
 
 
 def test_time_fn_inner_divides_per_call():
     x = mx.ones((1024,))
-    t = harness.time_fn(lambda: x + 1, warmup=1, iters=5, inner=8)
+    t = harness.time_fn(lambda: x + 1, warmup=1, iters=5, inner=8, heat_s=0, rewarm_s=0)
     assert t.n_samples == 5 and t.median_s > 0
 
 
@@ -43,3 +43,10 @@ def test_save_results_has_metadata(tmp_path, monkeypatch):
     for key in ("mlx_version", "device_name", "macos_version", "timestamp_utc"):
         assert md[key]
     assert md["mlx_version"] == mx.__version__
+
+
+def test_gpu_heat_runs_for_requested_time():
+    import time
+    t0 = time.perf_counter()
+    harness.gpu_heat(0.05)
+    assert time.perf_counter() - t0 >= 0.05

@@ -45,6 +45,29 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = REPO_ROOT / "results"
 
 
+_HEAT_BUF: mx.array | None = None
+
+
+def gpu_heat(seconds: float) -> None:
+    """Keep the GPU busy with a memory-bound load for ``seconds``.
+
+    Apple GPUs scale their clock with load. After even ~2 s idle, a short
+    kernel runs 2-3x slower than the same kernel on a busy GPU (PROGRESS.md
+    bug #9). A real decode loop keeps the GPU busy, so we time kernels on a
+    "hot" GPU: heat first, then measure.
+    """
+    global _HEAT_BUF
+    if seconds <= 0:
+        return
+    if _HEAT_BUF is None:
+        _HEAT_BUF = mx.zeros((16 * 2**20,), dtype=mx.float32)  # 64 MiB
+        mx.eval(_HEAT_BUF)
+    t0 = time.perf_counter()
+    while time.perf_counter() - t0 < seconds:
+        mx.eval([_HEAT_BUF * 1.0 for _ in range(2)])
+    mx.synchronize()
+
+
 @dataclass
 class Timing:
     """Summary statistics of one benchmark, all in seconds."""
@@ -87,11 +110,17 @@ def time_fn(
     iters: int = 50,
     min_time_s: float = 0.0,
     inner: int = 1,
+    heat_s: float = 1.0,
+    rewarm_s: float = 0.01,
 ) -> Timing:
     """Time ``fn`` on the GPU. ``fn`` must return an mx.array (or a tree of them).
 
     Returned times are *per call of fn*: each sample evaluates ``inner``
     independent calls in a single ``mx.eval`` and divides by ``inner``.
+
+    ``heat_s``: busy the GPU this long before warmup (clock ramp-up).
+    ``rewarm_s``: busy it this long before EVERY sample, so short kernels are
+    always timed on a hot GPU (the heating itself is not timed).
 
     If ``min_time_s`` > 0, keep sampling past ``iters`` until that much total
     time has elapsed (useful for very short kernels to get stable stats).
@@ -103,12 +132,15 @@ def time_fn(
             mx.eval([fn() for _ in range(inner)])
         mx.synchronize()
 
+    gpu_heat(heat_s)
     for _ in range(warmup):
         run()
 
     samples: list[float] = []
     start = time.perf_counter()
     while len(samples) < iters or (time.perf_counter() - start) < min_time_s:
+        if rewarm_s > 0:
+            gpu_heat(rewarm_s)
         t0 = time.perf_counter()
         run()
         samples.append((time.perf_counter() - t0) / inner)
