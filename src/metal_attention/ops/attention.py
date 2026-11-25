@@ -55,11 +55,11 @@ def decode_attention_naive(q: mx.array, k: mx.array, v: mx.array, scale: float |
 
 
 # ---------------------------------------------------------------- Milestone 3
-_online = _kernel("decode_online", ["q", "k", "v", "Hq", "L", "scale"], ["out"])
+_online = _kernel("decode_online", ["q", "k", "v", "Hq", "L", "cap", "scale"], ["out"])
 _split = _kernel("decode_split", ["q", "k", "v", "Hq", "L", "chunk", "scale"], ["part_m", "part_z", "part_acc"])
 _split_gqa = _kernel("decode_split_gqa", ["q", "k", "v", "Hq", "L", "chunk", "scale"],
                      ["part_m", "part_z", "part_acc"])
-_split_gqa_tg = _kernel("decode_split_gqa_tg", ["q", "k", "v", "Hq", "L", "chunk", "scale"],
+_split_gqa_tg = _kernel("decode_split_gqa_tg", ["q", "k", "v", "Hq", "L", "cap", "chunk", "scale"],
                         ["part_m", "part_z", "part_acc"])
 _merge = _kernel("decode_merge", ["part_m", "part_z", "part_acc", "n_splits"], ["out"])
 
@@ -87,13 +87,25 @@ AUTO_SINGLE_KERNEL_MAX_L = 2048
 
 def decode_attention(q: mx.array, k: mx.array, v: mx.array, scale: float | None = None,
                      variant: str = "auto", threadgroup: int = 256,
-                     n_splits: int | None = None) -> mx.array:
-    """Decode attention with the chosen kernel variant (see DECODE_VARIANTS, or "auto")."""
+                     n_splits: int | None = None, length: int | None = None) -> mx.array:
+    """Decode attention with the chosen kernel variant (see DECODE_VARIANTS, or "auto").
+
+    ``length``: attend only to the first ``length`` rows of k/v, which may be a
+    larger preallocated buffer (B, Hkv, capacity, D). Supported by "online",
+    "split_gqa_tg", "split_gqa_tg_vec" and "auto"; avoids slicing (= copying)
+    the cache on every decode step (Ch. 7).
+    """
+    cap = k.shape[2]
+    L_valid = cap if length is None else length
+    assert 1 <= L_valid <= cap
     if variant == "auto":
-        variant = "online" if k.shape[2] <= AUTO_SINGLE_KERNEL_MAX_L else "split_gqa_tg_vec"
+        variant = "online" if L_valid <= AUTO_SINGLE_KERNEL_MAX_L else "split_gqa_tg_vec"
+    if L_valid != cap and variant not in ("online", "split_gqa_tg", "split_gqa_tg_vec"):
+        k, v, cap = k[:, :, :L_valid], v[:, :, :L_valid], L_valid   # other variants: slice (copies)
     if variant == "naive":
         return decode_attention_naive(q, k, v, scale, threadgroup)
-    q, q_shape, B, Hq, Hkv, L, D = _check(q, k, v)
+    q, q_shape, B, Hq, Hkv, _, D = _check(q, k, v)
+    L = L_valid
     assert D % 32 == 0, "optimized kernels need head_dim to be a multiple of 32"
     assert threadgroup % 32 == 0 and 32 <= threadgroup <= 1024
     if scale is None:
@@ -103,7 +115,7 @@ def decode_attention(q: mx.array, k: mx.array, v: mx.array, scale: float | None 
 
     if variant == "online":
         (out,) = _online(
-            inputs=[q, k, v, Hq, L, scale], template=tmpl,
+            inputs=[q, k, v, Hq, L, cap, scale], template=tmpl,
             grid=(B * Hq * threadgroup, 1, 1), threadgroup=(threadgroup, 1, 1),
             output_shapes=[(B, Hq, D)], output_dtypes=[q.dtype],
         )
@@ -133,8 +145,9 @@ def decode_attention(q: mx.array, k: mx.array, v: mx.array, scale: float | None 
     S = n_splits or choose_splits(L, units)
     chunk = -(-L // S)
     S = -(-L // chunk)  # drop splits that would be empty
+    extra = [cap] if kern is _split_gqa_tg else []
     part_m, part_z, part_acc = kern(
-        inputs=[q, k, v, Hq, L, chunk, scale], template=tmpl,
+        inputs=[q, k, v, Hq, L, *extra, chunk, scale], template=tmpl,
         grid=(units * threadgroup, S, 1), threadgroup=(threadgroup, 1, 1),
         output_shapes=[(B * Hq, S), (B * Hq, S), (B * Hq, S, D)],
         output_dtypes=[mx.float32] * 3,

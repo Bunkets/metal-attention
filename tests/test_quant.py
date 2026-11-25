@@ -146,3 +146,15 @@ def test_paged_quant_variable_lengths_and_fork(bits):
         kd, vd = pc.gather(s)
         assert np.abs(out[i] - ref.decode_attention(q[i:i + 1], kd[None], vd[None])[0]).max() <= KERNEL_ATOL
     assert pc.length(root) == 40 and pc.length(kid) == 49
+
+
+@pytest.mark.parametrize("kb,vb", [(8, 4), (4, 8)])
+def test_mixed_key_value_bits(kb, vb):
+    c = QuantKVCache(1, 2, 128, capacity=600, bits=kb, group_size=32, v_bits=vb)
+    k, v = mx.random.normal((1, 2, 600, 128)), mx.random.normal((1, 2, 600, 128))
+    c.append(k, v)
+    assert c.k.data.shape[-1] == 128 * kb // 8 and c.v.data.shape[-1] == 128 * vb // 8
+    q = mx.random.normal((1, 8, 128)).astype(mx.float16)
+    kd, vd = c.dequantized()
+    got = np.asarray(quant_decode(c, q).astype(mx.float32))
+    assert np.abs(got - ref.decode_attention(q, kd, vd)).max() <= KERNEL_ATOL

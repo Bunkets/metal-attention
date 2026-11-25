@@ -16,9 +16,12 @@
 //   paged      (PAGED = true):  row = (block_table[b][l / BS] * Hkv + kvh) * BS + l % BS
 // data[row * ROW_BYTES + byte], scale/zero[row * NG + group].
 //
-// Template: T (q/out dtype), D, GROUP, HPT, BITS (8 or 4), QG (quant group size,
+// Keys and values may use DIFFERENT widths (KBITS, VBITS): measured on a real
+// model (Ch. 5), keys need 8 bits while values survive 4 (bug #20).
+//
+// Template: T (q/out dtype), D, GROUP, HPT, KBITS, VBITS (8 or 4), QG (quant group size,
 //           a multiple of E so one lane's E elements share one group), PAGED, BS.
-// Inputs:  q (B, Hq, D); kq, vq (rows, D*BITS/8) uint8; ks, kz, vs, vz (rows, D/QG) half;
+// Inputs:  q (B, Hq, D); kq (rows, D*KBITS/8), vq (rows, D*VBITS/8) uint8; ks, kz, vs, vz (rows, D/QG) half;
 //          block_table (B, MB) int32; lengths (B,) int32; Hq, MB, cap, chunk (int); scale (float)
 // Outputs: part_m, part_z (B*Hq, S); part_acc (B*Hq, S, D) — merged by decode_merge.metal
 
@@ -45,7 +48,8 @@ inline void dequant_slice(const device uchar* data, uint row_bytes_off, uint d0,
 // @@body
 constexpr int E = D / 32;
 constexpr uint NCH = (GROUP + HPT - 1) / HPT;
-constexpr uint ROW_BYTES = D * BITS / 8;
+constexpr uint KROW_BYTES = D * KBITS / 8;
+constexpr uint VROW_BYTES = D * VBITS / 8;
 constexpr uint NG = D / QG;                      // quant groups per row
 uint n_splits = threadgroups_per_grid.y;
 uint bkv = threadgroup_position_in_grid.x;
@@ -87,8 +91,8 @@ for (uint l = l_begin + team; l < l_end; l += n_team) {
         row = (b * Hkv + kvh) * uint(cap) + l;
     }
     float kk[E], vv[E];
-    dequant_slice<BITS, E>(kq, row * ROW_BYTES, d0, float(ks[row * NG + qgrp]), float(kz[row * NG + qgrp]), kk);
-    dequant_slice<BITS, E>(vq, row * ROW_BYTES, d0, float(vs[row * NG + qgrp]), float(vz[row * NG + qgrp]), vv);
+    dequant_slice<KBITS, E>(kq, row * KROW_BYTES, d0, float(ks[row * NG + qgrp]), float(kz[row * NG + qgrp]), kk);
+    dequant_slice<VBITS, E>(vq, row * VROW_BYTES, d0, float(vs[row * NG + qgrp]), float(vz[row * NG + qgrp]), vv);
     for (int g = 0; g < int(HPT); ++g) {
         float part = 0.0f;
         for (int e = 0; e < E; ++e) part += qv[g][e] * kk[e];

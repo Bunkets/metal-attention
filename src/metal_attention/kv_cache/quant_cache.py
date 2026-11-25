@@ -29,12 +29,14 @@ class QuantKVCache:
     """
 
     def __init__(self, batch: int, n_kv_heads: int, head_dim: int, capacity: int,
-                 bits: int = 8, group_size: int = 32):
+                 bits: int = 8, group_size: int = 32, v_bits: int | None = None):
+        """``bits`` for keys; ``v_bits`` for values (default: same as keys)."""
         self.B, self.Hkv, self.D, self.cap = batch, n_kv_heads, head_dim, capacity
         self.bits, self.group_size = bits, group_size
+        self.v_bits = bits if v_bits is None else v_bits
         lead = (batch, n_kv_heads, capacity)
         self.k = _QPool(lead, head_dim, bits, group_size)
-        self.v = _QPool(lead, head_dim, bits, group_size)
+        self.v = _QPool(lead, head_dim, self.v_bits, group_size)
         self.length = 0
 
     def append(self, k: mx.array, v: mx.array) -> None:
@@ -43,7 +45,7 @@ class QuantKVCache:
         assert self.length + n <= self.cap, "QuantKVCache: capacity exceeded"
         sl = slice(self.length, self.length + n)
         for pool, x in ((self.k, k), (self.v, v)):
-            qt = quantize(x, self.bits, self.group_size)
+            qt = quantize(x, pool.bits, self.group_size)
             pool.data[:, :, sl, :] = qt.data
             pool.scale[:, :, sl, :] = qt.scale
             pool.zero[:, :, sl, :] = qt.zero
@@ -53,7 +55,7 @@ class QuantKVCache:
         """(B, Hkv, L, D) float32 K and V exactly as the kernel will see them."""
         L = self.length
         def dq(p):
-            return dequantize(QTensor(p.data[:, :, :L], p.scale[:, :, :L], p.zero[:, :, :L], self.bits, self.group_size))
+            return dequantize(QTensor(p.data[:, :, :L], p.scale[:, :, :L], p.zero[:, :, :L], p.bits, self.group_size))
         return dq(self.k), dq(self.v)
 
     def nbytes(self) -> int:

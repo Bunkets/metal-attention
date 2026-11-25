@@ -19,7 +19,8 @@
 //
 // Template: T, D, GROUP, HPT, VEC.  Requires n_sg % NCH == 0 and n_sg <= MAX_SG.
 // Grid: (B * Hkv) x n_splits threadgroups.
-// Inputs/outputs: as decode_split_gqa.metal.
+// Inputs:  q (B, Hq, D), k, v (B, Hkv, cap, D), Hq, L, cap, chunk, scale  (rows >= L are ignored)
+// Outputs: as decode_split_gqa.metal.
 
 // @@header
 // @@include decode_common
@@ -56,7 +57,7 @@ for (int g = 0; g < HPT; ++g) {
     for (int e = 0; e < E; ++e) acc[g][e] = 0.0f;
 }
 
-uint kv_base = bkv * uint(L) * D + lane * E;
+uint kv_base = bkv * uint(cap) * D + lane * E;
 for (uint l = l_begin + team; l < l_end; l += n_team) {
     uint off = kv_base + l * D;
     float kk[E], vv[E];

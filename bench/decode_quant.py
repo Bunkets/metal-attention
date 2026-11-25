@@ -28,6 +28,7 @@ from metal_attention.ops.quant import quant_decode
 
 LENGTHS = [1024, 4096, 16384, 32768]
 FORMATS = [(8, 32), (8, 128), (4, 32), (4, 128)]
+MIXED = [(8, 4, 32)]   # (key bits, value bits, group): the real-model sweet spot (kv_quant_quality.json)
 ROUNDS = 3
 BATCH = 8
 
@@ -56,6 +57,12 @@ def speed(peak: float) -> list[dict]:
             for (bits, G), c in caches.items():
                 fns[f"int{bits}_g{G}"] = (lambda c=c: quant_decode(c, q, n_splits=S),
                                           2 * Hkv * L * bytes_per_token_per_head(D, bits, G))
+            for kb, vb, G in MIXED:
+                cm = QuantKVCache(1, Hkv, D, capacity=L, bits=kb, group_size=G, v_bits=vb)
+                cm.append(k, v)
+                mx.eval(cm.k.data, cm.v.data, cm.k.scale, cm.v.scale, cm.k.zero, cm.v.zero)
+                fns[f"k{kb}v{vb}_g{G}"] = (lambda cm=cm: quant_decode(cm, q, n_splits=S),
+                                           Hkv * L * (bytes_per_token_per_head(D, kb, G) + bytes_per_token_per_head(D, vb, G)))
             gpu_heat(1.0)
             per = {kk: [] for kk in fns}
             for _ in range(ROUNDS):
@@ -110,9 +117,12 @@ def main() -> None:
     require_ac_power()
     cool_down(5)
     peak = peak_read_gbps()
-    memory = [{"D": D, "format": fmt, "bytes_per_token_per_head_K_or_V": bytes_per_token_per_head(D, b, G)}
+    memory = [{"D": D, "format": fmt, "bytes_per_token_per_head_K_plus_V": 2 * bytes_per_token_per_head(D, b, G)}
               for D in (64, 128) for fmt, b, G in [("fp16", None, 32)] + [(f"int{b}_g{G}", b, G) for b, G in FORMATS]
               if G <= D]
+    memory += [{"D": D, "format": f"k{kb}v{vb}_g{G}",
+                "bytes_per_token_per_head_K_plus_V": bytes_per_token_per_head(D, kb, G) + bytes_per_token_per_head(D, vb, G)}
+               for D in (64, 128) for kb, vb, G in MIXED]
     acc = accuracy()
     rows = speed(peak)
     save_results("decode_quant", {"peak_read_gbps_used": peak, "memory": memory, "accuracy": acc, "speed": rows})

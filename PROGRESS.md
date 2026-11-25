@@ -155,3 +155,15 @@
   176 tests. Bench pending (GPU busy with chapter workflow).
 - M6 code: reference MLA (naive and absorbed; identity to 1e-16), RoPE helper, staged + MMA kernels;
   70 tests. Shapes verified against HF config.json of DeepSeek-V2-Lite (16 heads) and DeepSeek-V2 (128).
+19. **mlx-lm crashed in `quantized_matmul` when prefilling into our quantized cache.** mlx-lm's helper picks its
+   own quantized-attention path with `hasattr(cache, "bits")`; our MetalQuantKVCache had `.bits` → renamed
+   to `q_bits`. *Lesson:* duck typing cuts both ways — your attribute names are part of someone else's API.
+20. **int4 KV cache destroyed Qwen2.5-1.5B (perplexity 22.6 → 3280) while int8 cost +0.5%.** Kernel was not the
+   cause: fake-quantized K+V under stock SDPA gives 3305. Isolation: int4 V only → 22.74 (+0.7%); int4 K only
+   → 3654. Keys have outlier channels (per-layer max/median channel |k| up to 72×; values ≤ 3.8×), and
+   per-token groups along D must stretch their range over the outlier → small channels quantize to ~0.
+   Fix: separate key/value widths (KBITS/VBITS): 8-bit K + 4-bit V → 22.77 (+0.8%) at 44% of fp16 bytes.
+   *Lesson:* measure quantization on real activations; K and V are not the same kind of data.
+- M7 integration: patch mlx_lm.models.{qwen2,llama}.scaled_dot_product_attention; decode on our caches →
+  our kernels on the full preallocated buffer (new `cap` stride in v1/v6, no per-step slice copy). fp16:
+  teacher-forced perplexity 22.596 vs 22.593 stock, top-1 agreement 99.6%; free-run 20 tokens identical.

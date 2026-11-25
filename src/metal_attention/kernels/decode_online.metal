@@ -11,7 +11,9 @@
 //   * at the end the G per-SIMD-group states are merged in threadgroup memory.
 //
 // Template: T, D (head dim, multiple of 32), GROUP (Hq / Hkv).
-// Inputs:  q (B, Hq, D), k, v (B, Hkv, L, D), Hq (int), L (int), scale (float)
+// Inputs:  q (B, Hq, D), k, v (B, Hkv, cap, D), Hq (int), L (int), cap (int), scale (float)
+//          Only the first L of the cap rows per head are attended to (cap >= L):
+//          a preallocated cache can be passed WITHOUT slicing (= without a copy).
 // Output:  out (B, Hq, D)
 
 // @@header
@@ -33,7 +35,7 @@ for (int e = 0; e < E; ++e) {
     qv[e] = float(q[bh * D + lane * E + e]) * scale;
 }
 
-uint kv_base = (b * Hkv + kvh) * uint(L) * D + lane * E;
+uint kv_base = (b * Hkv + kvh) * uint(cap) * D + lane * E;
 float m = -INFINITY, z = 0.0f, acc[E];
 for (int e = 0; e < E; ++e) acc[e] = 0.0f;
 

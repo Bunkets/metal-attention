@@ -1,0 +1,497 @@
+{
+  "benchmark": "kv_quant_quality",
+  "metadata": {
+    "timestamp_utc": "2026-11-25T23:06:51+00:00",
+    "device_name": "Apple M2",
+    "gpu_architecture": "applegpu_g14g",
+    "memory_size_bytes": 8589934592,
+    "max_recommended_working_set_bytes": 5726633984,
+    "macos_version": "15.6",
+    "kernel": "24.6.0",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "mlx_version": "0.32.4",
+    "git_commit": "1808ef2-dirty",
+    "hw_model": "Mac14,15",
+    "power_source": "battery",
+    "battery_percent": 93,
+    "low_power_mode": false
+  },
+  "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+  "n_tokens": 1024,
+  "prefill": 64,
+  "text": "PROJECT_SPEC.md (first tokens)",
+  "variants": [
+    {
+      "variant": "stock",
+      "perplexity": 22.59342316505911,
+      "max_abs_logit_diff": 0.0,
+      "mean_abs_logit_diff": 0.0,
+      "top1_agreement": 1.0
+    },
+    {
+      "variant": "ours_fp16",
+      "perplexity": 22.5963914272314,
+      "max_abs_logit_diff": 0.06640625,
+      "mean_abs_logit_diff": 0.004741184879094362,
+      "top1_agreement": 0.9958333969116211
+    },
+    {
+      "variant": "ours_int8_g32",
+      "perplexity": 22.71746240697596,
+      "max_abs_logit_diff": 5.1171875,
+      "mean_abs_logit_diff": 0.052549947053194046,
+      "top1_agreement": 0.9708333611488342
+    },
+    {
+      "variant": "ours_int8_g128",
+      "perplexity": 22.965692994860195,
+      "max_abs_logit_diff": 9.64599609375,
+      "mean_abs_logit_diff": 0.1084163635969162,
+      "top1_agreement": 0.9489583969116211
+    },
+    {
+      "variant": "ours_k8v4_g32",
+      "perplexity": 22.76629912490159,
+      "max_abs_logit_diff": 4.7529296875,
+      "mean_abs_logit_diff": 0.11880459636449814,
+      "top1_agreement": 0.9427083730697632
+    },
+    {
+      "variant": "ours_int4_g32",
+      "perplexity": 3280.4833074127732,
+      "max_abs_logit_diff": 25.736328125,
+      "mean_abs_logit_diff": 2.2764501571655273,
+      "top1_agreement": 0.0468750037252903
+    },
+    {
+      "variant": "ours_int4_g128",
+      "perplexity": 53641.10380597324,
+      "max_abs_logit_diff": 37.9921875,
+      "mean_abs_logit_diff": 2.721341371536255,
+      "top1_agreement": 0.01250000111758709
+    },
+    {
+      "variant": "fake_k_int4_g32",
+      "perplexity": 3653.6455192043813,
+      "max_abs_logit_diff": 25.7626953125,
+      "mean_abs_logit_diff": 2.3295812606811523,
+      "top1_agreement": 0.03958333656191826
+    },
+    {
+      "variant": "fake_v_int4_g32",
+      "perplexity": 22.740888991660754,
+      "max_abs_logit_diff": 1.8720703125,
+      "mean_abs_logit_diff": 0.10779428482055664,
+      "top1_agreement": 0.9437500238418579
+    },
+    {
+      "variant": "fake_kv_int4_g32",
+      "perplexity": 3305.4747255182897,
+      "max_abs_logit_diff": 26.0869140625,
+      "mean_abs_logit_diff": 2.294020652770996,
+      "top1_agreement": 0.0416666679084301
+    },
+    {
+      "variant": "fake_k_int8_g32",
+      "perplexity": 22.76254874893818,
+      "max_abs_logit_diff": 5.55078125,
+      "mean_abs_logit_diff": 0.058361031115055084,
+      "top1_agreement": 0.9645833969116211
+    }
+  ],
+  "channel_stats": [
+    {
+      "layer": 0,
+      "tensor": "K",
+      "max_channel_absmax": 321.0,
+      "median_channel_absmax": 4.466796875,
+      "outlier_ratio": 71.86357879638672
+    },
+    {
+      "layer": 0,
+      "tensor": "V",
+      "max_channel_absmax": 4.3125,
+      "median_channel_absmax": 1.14697265625,
+      "outlier_ratio": 3.7598979473114014
+    },
+    {
+      "layer": 1,
+      "tensor": "K",
+      "max_channel_absmax": 103.0,
+      "median_channel_absmax": 4.142578125,
+      "outlier_ratio": 24.86374282836914
+    },
+    {
+      "layer": 1,
+      "tensor": "V",
+      "max_channel_absmax": 3.21875,
+      "median_channel_absmax": 1.10205078125,
+      "outlier_ratio": 2.9206912517547607
+    },
+    {
+      "layer": 2,
+      "tensor": "K",
+      "max_channel_absmax": 23.296875,
+      "median_channel_absmax": 3.9208984375,
+      "outlier_ratio": 5.941718578338623
+    },
+    {
+      "layer": 2,
+      "tensor": "V",
+      "max_channel_absmax": 3.88671875,
+      "median_channel_absmax": 1.77734375,
+      "outlier_ratio": 2.1868131160736084
+    },
+    {
+      "layer": 3,
+      "tensor": "K",
+      "max_channel_absmax": 19.125,
+      "median_channel_absmax": 3.7138671875,
+      "outlier_ratio": 5.149618625640869
+    },
+    {
+      "layer": 3,
+      "tensor": "V",
+      "max_channel_absmax": 5.05859375,
+      "median_channel_absmax": 1.82470703125,
+      "outlier_ratio": 2.7722771167755127
+    },
+    {
+      "layer": 4,
+      "tensor": "K",
+      "max_channel_absmax": 16.09375,
+      "median_channel_absmax": 3.8720703125,
+      "outlier_ratio": 4.156368255615234
+    },
+    {
+      "layer": 4,
+      "tensor": "V",
+      "max_channel_absmax": 4.76953125,
+      "median_channel_absmax": 2.3037109375,
+      "outlier_ratio": 2.070368766784668
+    },
+    {
+      "layer": 5,
+      "tensor": "K",
+      "max_channel_absmax": 11.484375,
+      "median_channel_absmax": 3.841796875,
+      "outlier_ratio": 2.989323854446411
+    },
+    {
+      "layer": 5,
+      "tensor": "V",
+      "max_channel_absmax": 6.69921875,
+      "median_channel_absmax": 2.2451171875,
+      "outlier_ratio": 2.9839060306549072
+    },
+    {
+      "layer": 6,
+      "tensor": "K",
+      "max_channel_absmax": 10.8203125,
+      "median_channel_absmax": 4.11328125,
+      "outlier_ratio": 2.6305792331695557
+    },
+    {
+      "layer": 6,
+      "tensor": "V",
+      "max_channel_absmax": 5.8125,
+      "median_channel_absmax": 1.73095703125,
+      "outlier_ratio": 3.357969045639038
+    },
+    {
+      "layer": 7,
+      "tensor": "K",
+      "max_channel_absmax": 36.8125,
+      "median_channel_absmax": 3.5615234375,
+      "outlier_ratio": 10.336166381835938
+    },
+    {
+      "layer": 7,
+      "tensor": "V",
+      "max_channel_absmax": 4.7421875,
+      "median_channel_absmax": 1.83203125,
+      "outlier_ratio": 2.5884861946105957
+    },
+    {
+      "layer": 8,
+      "tensor": "K",
+      "max_channel_absmax": 10.671875,
+      "median_channel_absmax": 3.9775390625,
+      "outlier_ratio": 2.683034658432007
+    },
+    {
+      "layer": 8,
+      "tensor": "V",
+      "max_channel_absmax": 4.890625,
+      "median_channel_absmax": 2.1435546875,
+      "outlier_ratio": 2.2815489768981934
+    },
+    {
+      "layer": 9,
+      "tensor": "K",
+      "max_channel_absmax": 13.8515625,
+      "median_channel_absmax": 3.7783203125,
+      "outlier_ratio": 3.6660635471343994
+    },
+    {
+      "layer": 9,
+      "tensor": "V",
+      "max_channel_absmax": 5.375,
+      "median_channel_absmax": 2.0703125,
+      "outlier_ratio": 2.596226453781128
+    },
+    {
+      "layer": 10,
+      "tensor": "K",
+      "max_channel_absmax": 15.5625,
+      "median_channel_absmax": 3.619140625,
+      "outlier_ratio": 4.30005407333374
+    },
+    {
+      "layer": 10,
+      "tensor": "V",
+      "max_channel_absmax": 5.84375,
+      "median_channel_absmax": 2.4755859375,
+      "outlier_ratio": 2.3605523109436035
+    },
+    {
+      "layer": 11,
+      "tensor": "K",
+      "max_channel_absmax": 15.453125,
+      "median_channel_absmax": 4.029296875,
+      "outlier_ratio": 3.835191488265991
+    },
+    {
+      "layer": 11,
+      "tensor": "V",
+      "max_channel_absmax": 5.90625,
+      "median_channel_absmax": 2.1806640625,
+      "outlier_ratio": 2.7084639072418213
+    },
+    {
+      "layer": 12,
+      "tensor": "K",
+      "max_channel_absmax": 11.8671875,
+      "median_channel_absmax": 3.9287109375,
+      "outlier_ratio": 3.0206313133239746
+    },
+    {
+      "layer": 12,
+      "tensor": "V",
+      "max_channel_absmax": 8.046875,
+      "median_channel_absmax": 2.3310546875,
+      "outlier_ratio": 3.4520318508148193
+    },
+    {
+      "layer": 13,
+      "tensor": "K",
+      "max_channel_absmax": 11.609375,
+      "median_channel_absmax": 4.236328125,
+      "outlier_ratio": 2.74043345451355
+    },
+    {
+      "layer": 13,
+      "tensor": "V",
+      "max_channel_absmax": 6.6953125,
+      "median_channel_absmax": 2.095703125,
+      "outlier_ratio": 3.1947810649871826
+    },
+    {
+      "layer": 14,
+      "tensor": "K",
+      "max_channel_absmax": 14.6640625,
+      "median_channel_absmax": 3.328125,
+      "outlier_ratio": 4.406103134155273
+    },
+    {
+      "layer": 14,
+      "tensor": "V",
+      "max_channel_absmax": 6.84765625,
+      "median_channel_absmax": 2.4638671875,
+      "outlier_ratio": 2.779231071472168
+    },
+    {
+      "layer": 15,
+      "tensor": "K",
+      "max_channel_absmax": 55.65625,
+      "median_channel_absmax": 3.6279296875,
+      "outlier_ratio": 15.341050148010254
+    },
+    {
+      "layer": 15,
+      "tensor": "V",
+      "max_channel_absmax": 5.3359375,
+      "median_channel_absmax": 2.423828125,
+      "outlier_ratio": 2.2014503479003906
+    },
+    {
+      "layer": 16,
+      "tensor": "K",
+      "max_channel_absmax": 12.2421875,
+      "median_channel_absmax": 3.607421875,
+      "outlier_ratio": 3.393611192703247
+    },
+    {
+      "layer": 16,
+      "tensor": "V",
+      "max_channel_absmax": 7.859375,
+      "median_channel_absmax": 2.51171875,
+      "outlier_ratio": 3.129082441329956
+    },
+    {
+      "layer": 17,
+      "tensor": "K",
+      "max_channel_absmax": 12.9921875,
+      "median_channel_absmax": 3.193359375,
+      "outlier_ratio": 4.0685014724731445
+    },
+    {
+      "layer": 17,
+      "tensor": "V",
+      "max_channel_absmax": 7.2109375,
+      "median_channel_absmax": 3.2763671875,
+      "outlier_ratio": 2.2008941173553467
+    },
+    {
+      "layer": 18,
+      "tensor": "K",
+      "max_channel_absmax": 16.734375,
+      "median_channel_absmax": 3.5732421875,
+      "outlier_ratio": 4.683246612548828
+    },
+    {
+      "layer": 18,
+      "tensor": "V",
+      "max_channel_absmax": 6.78125,
+      "median_channel_absmax": 2.56640625,
+      "outlier_ratio": 2.6423134803771973
+    },
+    {
+      "layer": 19,
+      "tensor": "K",
+      "max_channel_absmax": 15.0859375,
+      "median_channel_absmax": 2.9111328125,
+      "outlier_ratio": 5.182153701782227
+    },
+    {
+      "layer": 19,
+      "tensor": "V",
+      "max_channel_absmax": 6.9765625,
+      "median_channel_absmax": 2.9462890625,
+      "outlier_ratio": 2.367915153503418
+    },
+    {
+      "layer": 20,
+      "tensor": "K",
+      "max_channel_absmax": 15.8984375,
+      "median_channel_absmax": 3.4462890625,
+      "outlier_ratio": 4.6132049560546875
+    },
+    {
+      "layer": 20,
+      "tensor": "V",
+      "max_channel_absmax": 7.6171875,
+      "median_channel_absmax": 3.5595703125,
+      "outlier_ratio": 2.1399176120758057
+    },
+    {
+      "layer": 21,
+      "tensor": "K",
+      "max_channel_absmax": 16.96875,
+      "median_channel_absmax": 3.2373046875,
+      "outlier_ratio": 5.241629123687744
+    },
+    {
+      "layer": 21,
+      "tensor": "V",
+      "max_channel_absmax": 7.1953125,
+      "median_channel_absmax": 3.2939453125,
+      "outlier_ratio": 2.184405565261841
+    },
+    {
+      "layer": 22,
+      "tensor": "K",
+      "max_channel_absmax": 14.921875,
+      "median_channel_absmax": 3.6376953125,
+      "outlier_ratio": 4.10201358795166
+    },
+    {
+      "layer": 22,
+      "tensor": "V",
+      "max_channel_absmax": 8.859375,
+      "median_channel_absmax": 4.0234375,
+      "outlier_ratio": 2.201941728591919
+    },
+    {
+      "layer": 23,
+      "tensor": "K",
+      "max_channel_absmax": 12.6328125,
+      "median_channel_absmax": 3.298828125,
+      "outlier_ratio": 3.8294849395751953
+    },
+    {
+      "layer": 23,
+      "tensor": "V",
+      "max_channel_absmax": 9.1484375,
+      "median_channel_absmax": 4.888671875,
+      "outlier_ratio": 1.871354341506958
+    },
+    {
+      "layer": 24,
+      "tensor": "K",
+      "max_channel_absmax": 15.71875,
+      "median_channel_absmax": 3.5439453125,
+      "outlier_ratio": 4.4353814125061035
+    },
+    {
+      "layer": 24,
+      "tensor": "V",
+      "max_channel_absmax": 15.96875,
+      "median_channel_absmax": 6.658203125,
+      "outlier_ratio": 2.398357391357422
+    },
+    {
+      "layer": 25,
+      "tensor": "K",
+      "max_channel_absmax": 16.265625,
+      "median_channel_absmax": 3.548828125,
+      "outlier_ratio": 4.58337926864624
+    },
+    {
+      "layer": 25,
+      "tensor": "V",
+      "max_channel_absmax": 16.078125,
+      "median_channel_absmax": 8.55078125,
+      "outlier_ratio": 1.8803106546401978
+    },
+    {
+      "layer": 26,
+      "tensor": "K",
+      "max_channel_absmax": 11.0625,
+      "median_channel_absmax": 2.8974609375,
+      "outlier_ratio": 3.817997932434082
+    },
+    {
+      "layer": 26,
+      "tensor": "V",
+      "max_channel_absmax": 20.6875,
+      "median_channel_absmax": 11.69921875,
+      "outlier_ratio": 1.7682805061340332
+    },
+    {
+      "layer": 27,
+      "tensor": "K",
+      "max_channel_absmax": 12.7421875,
+      "median_channel_absmax": 2.8544921875,
+      "outlier_ratio": 4.463906764984131
+    },
+    {
+      "layer": 27,
+      "tensor": "V",
+      "max_channel_absmax": 24.75,
+      "median_channel_absmax": 11.4296875,
+      "outlier_ratio": 2.1654136180877686
+    }
+  ]
+}
