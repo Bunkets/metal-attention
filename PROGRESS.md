@@ -1,21 +1,27 @@
 # PROGRESS
 
 ## Current milestone
-**Milestone 2 — Attention: math + naive kernel** (in progress). Milestones 0–1 complete.
+**Milestone 5 — Quantized KV cache** (code in progress). M0–M2 complete; M3 + M4 code done, Ch. 3 being written, Ch. 4 pending.
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
 |---|-----------|------|-------|-------|-------------|--------|
 | 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (43 pp) | ✅ |
 | 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (51 pp) | ✅ |
-| 2 | Attention: math + naive kernel | | | | | |
-| 3 | Flash-decoding | | | | | |
-| 4 | Paged KV cache | | | | | |
+| 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
+| 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | … ch03 | code ✅ a0b60be |
+| 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | | code ✅ |
 | 5 | Quantized KV cache | | | | | |
 | 6 | MLA decode | | | | | |
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-25: **M2 done** (Ch. 2, 45 pp; hot/cold table now from bench/gpu_clock.py). **M3 code done**: v0..v6 +
+  auto; at L=32768 v6/SDPA = 1.055 (Llama-3.2-1B), 1.008 (Qwen2.5-1.5B), 1.053 (Llama-3-8B); auto/SDPA over all L
+  0.82–1.07 (short L slower: two launches). **M4 code done**: PagedKVCache (free list, refcounts, fork, COW) +
+  decode_paged.metal (v6 + block-table indirection). Bitwise identical to contiguous v6 when splits align.
+  Paging overhead +1…+10% (block size 8–256 makes little difference); mixed batch of 8 (256…8192 tokens):
+  paged 2.4–3.0× faster than contiguous padded to max (v6 or SDPA) and uses the real-token memory only.
 - 2026-11-25: **M1 done.** Chapter 1 (51 pp) via the parameterized chapter workflow; listings pinned to 9cea1a5;
   hand-checked rendered pages. Template: wrapped listing lines get a hanging indent (Ch. 0 PDF rebuilt).
 - 2026-11-25: **M0 done.** Chapter 0 written by a workflow (3 parallel part writers → compile → 4 independent
@@ -36,8 +42,7 @@
   `uv` and `typst` not installed; system Python 3.13 (miniforge), MLX not installed. git repo initialized.
 
 ## Next
-- M2: reference attention (MHA/GQA, causal prefill, decode) + naive decode kernel + 103 tests done.
-  Run `bench.decode_naive`, plot, commit, Chapter 2. Note for M7: mlx-lm KV cache is a slice of a
+- Ch. 3 workflow running; then Ch. 4 (outline + workflow). M5 quantized cache code now. Note for M7: mlx-lm KV cache is a slice of a
   preallocated buffer; ensure_row_contiguous=True would copy it every step — handle strides then.
 - M1 results: reduction sum 16M fp32 batched: serial 7.2 → tree 47.5 → simd 87.2 GB/s (12.1×); simd_vec 82.5
   (wins at 256K–1M: 35.8 vs 25.2 / 64.6 vs 53.0; at large n already bandwidth-bound — MAX_GROUPS 64–4096 all
