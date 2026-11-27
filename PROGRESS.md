@@ -1,7 +1,7 @@
 # PROGRESS
 
 ## Current milestone
-**Milestone 5 — Quantized KV cache** (code in progress). M0–M2 complete; M3 + M4 code done, Ch. 3 being written, Ch. 4 pending.
+**All milestones 0–7 complete** (code, tests, benchmarks, chapters, combined book). One open item: re-run M0/M1 small-size benchmarks with the hot-GPU protocol on AC and revise Ch. 0/1 (needs a working charger).
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
@@ -11,11 +11,14 @@
 | 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
 | 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
 | 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | ✅ ch04 (46 pp) | ✅ |
-| 5 | Quantized KV cache | ✅ | ✅ 176 | pending (AC) | | code ✅ |
-| 6 | MLA decode | ✅ | ✅ 70 | pending (AC) | | code ✅ |
-| 7 | E2E integration & release | | | | | |
+| 5 | Quantized KV cache | ✅ | ✅ 180 | ✅ (battery) | ✅ ch05 (55 pp) | ✅ |
+| 6 | MLA decode | ✅ | ✅ 70 | ✅ (battery) | ✅ ch06 (52 pp) | ✅ |
+| 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (battery) | ✅ ch07 (51 pp) | ✅ |
 
 ## Log
+- 2026-11-26: **Chapters 5–7 done** (3 chapter workflows in parallel, each draft → 4 reviewers → fixer; then
+  hand-checked). Combined book: book/pdf/metal-attention-book.pdf, 402 pages, title + contents + index of 192 terms
+  (book/tools/build_book.py). README with results, usage, reproduction, limitations. 1361 tests pass.
 - 2026-11-26: Charger not delivering power; owner approved running M5–M7 benchmarks ON BATTERY (87%, Low Power
   Mode off) via METAL_ATTENTION_ALLOW_BATTERY=1. Those JSONs record power_source = battery; chapters must say so.
 - 2026-11-26: **M4 done** (Ch. 4, 46 pp; fixer step re-run after a network error). M5–M7 benchmarks blocked: on battery.
@@ -187,3 +190,16 @@
 - **Spec deviation (memory):** bench/e2e.py peak memory 1.49 / 1.76 / 2.11 GiB at L = 2048 / 8192 / 16384 (fp16 cache)
   exceeds the ~1.5 GB working-set guideline (4-bit model alone ≈ 0.87 GB). Swap was not monitored during the run. Disclosed in
   README Limitations and Ch. 7.
+
+## Final summary (2026-11-26)
+- **Built:** naive → flash-decoding kernels (v0–v6 + auto), paged KV cache + kernel, int8/int4 quantized KV cache
+  with fused dequant and separate K/V widths, MLA decode (staged + simdgroup_matrix MMA), mlx-lm integration.
+- **Headline results:** decode attention at L=32768 at 1.01–1.06× mx.fast SDPA on three shapes (81–86 GB/s of a
+  measured 83.6 GB/s roof); paging overhead −6…+10% and 2.2–3.0× faster than padded batches; 8-bit K / 4-bit V
+  cache costs +0.8% perplexity at 44% of fp16 bytes; MLA KV 1,152 B/token/layer vs 10,240 B; real model runs on
+  our kernels with identical greedy text.
+- **Known limitations:** short-L overhead (two launches), quantized cache not faster except where fp16 is at
+  the roof (bug #21), int4 keys unusable per-token, MLA MMA at ~0.9 TFLOP/s, M5–M7 measured on battery,
+  e2e peak memory 2.1 GiB at 16K (> 1.5 GB guideline), M0/M1 small-size numbers predate the hot-GPU protocol.
+- **Next steps:** amortize per-key work, per-channel key quantization, fused quantize-on-append, single-launch
+  short-L decode, MMA tuning, prefill kernel.
