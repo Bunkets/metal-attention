@@ -184,3 +184,6 @@
 23. **"Full" MLA decode cost 3× the latent kernel at short L (408 vs 130 µs, 16 heads, L=1024).** absorb_query
    and the W_UV projection cast the weights to fp32 every call (4 MiB / 32 MiB per step for 16 / 128 heads)
    → batched matmuls in the weights' dtype. *Lesson:* a dtype cast is a full read + write of the tensor.
+- **Spec deviation (memory):** bench/e2e.py peak memory 1.49 / 1.76 / 2.11 GiB at L = 2048 / 8192 / 16384 (fp16 cache)
+  exceeds the ~1.5 GB working-set guideline (4-bit model alone ≈ 0.87 GB). Swap was not monitored during the run. Disclosed in
+  README Limitations and Ch. 7.
