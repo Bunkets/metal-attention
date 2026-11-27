@@ -11,7 +11,7 @@
 | 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
 | 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
 | 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | ✅ ch04 (46 pp) | ✅ |
-| 5 | Quantized KV cache | ✅ | ✅ 180 | ✅ (battery) | ✅ ch05 (55 pp) | ✅ |
+| 5 | Quantized KV cache | ✅ | ✅ 178 | ✅ (battery) | ✅ ch05 (55 pp) | ✅ |
 | 6 | MLA decode | ✅ | ✅ 70 | ✅ (battery) | ✅ ch06 (52 pp) | ✅ |
 | 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (battery) | ✅ ch07 (51 pp) | ✅ |
 
