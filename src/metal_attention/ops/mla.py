@@ -49,8 +49,11 @@ def mla_latent_attention_mma(qa: mx.array, ckv: mx.array, d_c: int, scale: float
 
 def absorb_query(qn: mx.array, qr: mx.array, W_UK: mx.array) -> mx.array:
     """q~ = [W_UK^T qn ; qr]: (B, H, d_c + d_r). qn (B, H, d_n), qr (B, H, d_r), W_UK (H, d_n, d_c)."""
-    qc = mx.einsum("hnc,bhn->bhc", W_UK.astype(mx.float32), qn.astype(mx.float32))
-    return mx.concatenate([qc, qr.astype(mx.float32)], axis=-1).astype(qn.dtype)
+    # Batched matmul in the weights' dtype (MLX accumulates in fp32 internally).
+    # Casting W_UK to fp32 on every call would read and write H*d_n*d_c*4 extra
+    # bytes per decode step (32 MiB for 128 heads) — bug #23.
+    qc = (qn.transpose(1, 0, 2) @ W_UK.astype(qn.dtype)).transpose(1, 0, 2)    # (B, H, d_c)
+    return mx.concatenate([qc, qr], axis=-1)
 
 
 # SIMD-groups per threadgroup. Metal caps threads per threadgroup PER PIPELINE
@@ -107,4 +110,5 @@ def mla_decode(qn: mx.array, qr: mx.array, ckv: mx.array, W_UK: mx.array, W_UV: 
         latent = mla_latent_attention_mma(qa, ckv, d_c, scale, **kw)
     else:
         latent = mla_latent_attention(qa, ckv, d_c, scale, **kw)      # (B, H, d_c)
-    return mx.einsum("hvc,bhc->bhv", W_UV.astype(mx.float32), latent.astype(mx.float32)).astype(qn.dtype)
+    # out_h = W_UV[h] @ latent_h, batched over heads, in the input dtype (bug #23).
+    return (latent.transpose(1, 0, 2) @ W_UV.astype(latent.dtype).transpose(0, 2, 1)).transpose(1, 0, 2)

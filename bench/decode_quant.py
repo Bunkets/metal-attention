@@ -29,7 +29,7 @@ from metal_attention.ops.quant import quant_decode
 LENGTHS = [1024, 4096, 16384, 32768]
 FORMATS = [(8, 32), (8, 128), (4, 32), (4, 128)]
 MIXED = [(8, 4, 32)]   # (key bits, value bits, group): the real-model sweet spot (kv_quant_quality.json)
-ROUNDS = 3
+ROUNDS = 5  # battery runs are noisier: more interleaved rounds
 BATCH = 8
 
 

@@ -30,13 +30,24 @@
 constant constexpr uint MAX_SG = 8;
 
 // Decode E elements of one row, starting at element d0, into floats.
+// The E codes of one lane are contiguous (E bytes for int8, E/2 for int4),
+// so they are fetched with ONE vector load instead of E (or E/2) byte loads:
+// with tiny codes, the number of load INSTRUCTIONS, not bytes, is the cost
+// (Ch. 5, bug #21).
 template <int BITS, int E>
 inline void dequant_slice(const device uchar* data, uint row_bytes_off, uint d0,
                           float s, float z, thread float* out) {
     if (BITS == 8) {
-        for (int e = 0; e < E; ++e) out[e] = float(data[row_bytes_off + d0 + e]) * s + z;
+        vec<uchar, E> c = *reinterpret_cast<const device vec<uchar, E>*>(data + row_bytes_off + d0);
+        for (int e = 0; e < E; ++e) out[e] = float(c[e]) * s + z;
+    } else if (E == 4) {
+        // Two bytes = four 4-bit codes: element 2i in the low nibble, 2i+1 in the high.
+        ushort w = *reinterpret_cast<const device ushort*>(data + row_bytes_off + d0 / 2);
+        out[0] = float(w & 0xF) * s + z;
+        out[1] = float((w >> 4) & 0xF) * s + z;
+        out[2] = float((w >> 8) & 0xF) * s + z;
+        out[3] = float(w >> 12) * s + z;
     } else {
-        // Two 4-bit codes per byte: element 2i in the low nibble, 2i+1 in the high.
         for (int e = 0; e < E; e += 2) {
             uchar byte = data[row_bytes_off + (d0 + e) / 2];
             out[e]     = float(byte & 0xF) * s + z;

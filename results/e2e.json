@@ -1,0 +1,266 @@
+{
+  "benchmark": "e2e",
+  "metadata": {
+    "timestamp_utc": "2026-11-27T01:38:07+00:00",
+    "device_name": "Apple M2",
+    "gpu_architecture": "applegpu_g14g",
+    "memory_size_bytes": 8589934592,
+    "max_recommended_working_set_bytes": 5726633984,
+    "macos_version": "15.6",
+    "kernel": "24.6.0",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "mlx_version": "0.32.4",
+    "git_commit": "aac0e74-dirty",
+    "hw_model": "Mac14,15",
+    "power_source": "battery",
+    "battery_percent": 69,
+    "low_power_mode": false
+  },
+  "model": "mlx-community/Qwen2.5-1.5B-Instruct-4bit",
+  "decode_steps": 64,
+  "rounds": 2,
+  "rows": [
+    {
+      "L": 512,
+      "kind": "stock",
+      "median_step_s": 0.0135561457464064,
+      "round_medians_s": [
+        0.013464062496495899,
+        0.013648228996316902
+      ],
+      "tokens_per_s": 73.76728007406457,
+      "kv_cache_bytes": 22020096,
+      "peak_memory_bytes": 1064383964
+    },
+    {
+      "L": 512,
+      "kind": "fp16",
+      "median_step_s": 0.014306104003480868,
+      "round_medians_s": [
+        0.014304021002317313,
+        0.014308187004644424
+      ],
+      "tokens_per_s": 69.90023277872763,
+      "kv_cache_bytes": 22020096,
+      "peak_memory_bytes": 1064384252
+    },
+    {
+      "L": 512,
+      "kind": "int8",
+      "median_step_s": 0.016324833501130342,
+      "round_medians_s": [
+        0.016279917006613687,
+        0.016369749995647
+      ],
+      "tokens_per_s": 61.2563674803029,
+      "kv_cache_bytes": 12386304,
+      "peak_memory_bytes": 1042915340
+    },
+    {
+      "L": 512,
+      "kind": "k8v4",
+      "median_step_s": 0.01721714574523503,
+      "round_medians_s": [
+        0.017616395496588666,
+        0.016817895993881393
+      ],
+      "tokens_per_s": 58.08163645688818,
+      "kv_cache_bytes": 9633792,
+      "peak_memory_bytes": 1039293895
+    },
+    {
+      "L": 512,
+      "kind": "no_attn",
+      "median_step_s": 0.012688979255472077,
+      "round_medians_s": [
+        0.012722083003609441,
+        0.012655875507334713
+      ],
+      "tokens_per_s": 78.80854557853844,
+      "kv_cache_bytes": 22020096,
+      "peak_memory_bytes": 1049670832
+    },
+    {
+      "L": 2048,
+      "kind": "stock",
+      "median_step_s": 0.014565301997208735,
+      "round_medians_s": [
+        0.014557750000676606,
+        0.014572853993740864
+      ],
+      "tokens_per_s": 68.65631760959285,
+      "kv_cache_bytes": 66060288,
+      "peak_memory_bytes": 1603882460
+    },
+    {
+      "L": 2048,
+      "kind": "fp16",
+      "median_step_s": 0.014917947999492753,
+      "round_medians_s": [
+        0.014893749998009298,
+        0.014942146000976209
+      ],
+      "tokens_per_s": 67.03334802038474,
+      "kv_cache_bytes": 66060288,
+      "peak_memory_bytes": 1602308080
+    },
+    {
+      "L": 2048,
+      "kind": "int8",
+      "median_step_s": 0.016985906502668513,
+      "round_medians_s": [
+        0.016814354501548223,
+        0.017157458503788803
+      ],
+      "tokens_per_s": 58.87233630085615,
+      "kv_cache_bytes": 37158912,
+      "peak_memory_bytes": 1544066568
+    },
+    {
+      "L": 2048,
+      "kind": "k8v4",
+      "median_step_s": 0.01766019749629777,
+      "round_medians_s": [
+        0.017394957998476457,
+        0.01792543699411908
+      ],
+      "tokens_per_s": 56.62450831649176,
+      "kv_cache_bytes": 28901376,
+      "peak_memory_bytes": 1533529251
+    },
+    {
+      "L": 2048,
+      "kind": "no_attn",
+      "median_step_s": 0.011841656505566789,
+      "round_medians_s": [
+        0.010963500004436355,
+        0.012719813006697223
+      ],
+      "tokens_per_s": 84.44764459515422,
+      "kv_cache_bytes": 66060288,
+      "peak_memory_bytes": 1560464560
+    },
+    {
+      "L": 8192,
+      "kind": "stock",
+      "median_step_s": 0.01641931225094595,
+      "round_medians_s": [
+        0.01643554150359705,
+        0.01640308299829485
+      ],
+      "tokens_per_s": 60.903890779127366,
+      "kv_cache_bytes": 242221056,
+      "peak_memory_bytes": 1888096724
+    },
+    {
+      "L": 8192,
+      "kind": "fp16",
+      "median_step_s": 0.01844219800113933,
+      "round_medians_s": [
+        0.018152708500565495,
+        0.018731687501713168
+      ],
+      "tokens_per_s": 54.223471624055954,
+      "kv_cache_bytes": 242221056,
+      "peak_memory_bytes": 1888289228
+    },
+    {
+      "L": 8192,
+      "kind": "int8",
+      "median_step_s": 0.02096908350358717,
+      "round_medians_s": [
+        0.020313584005634766,
+        0.021624583001539577
+      ],
+      "tokens_per_s": 47.6892564154714,
+      "kv_cache_bytes": 136249344,
+      "peak_memory_bytes": 1666029686
+    },
+    {
+      "L": 8192,
+      "kind": "k8v4",
+      "median_step_s": 0.020922177252941765,
+      "round_medians_s": [
+        0.020740229505463503,
+        0.021104125000420026
+      ],
+      "tokens_per_s": 47.79617283184019,
+      "kv_cache_bytes": 105971712,
+      "peak_memory_bytes": 1628115613
+    },
+    {
+      "L": 8192,
+      "kind": "no_attn",
+      "median_step_s": 0.012598812492797151,
+      "round_medians_s": [
+        0.012726353990728967,
+        0.012471270994865336
+      ],
+      "tokens_per_s": 79.37255995925874,
+      "kv_cache_bytes": 242221056,
+      "peak_memory_bytes": 1736344742
+    },
+    {
+      "L": 16384,
+      "kind": "stock",
+      "median_step_s": 0.02012296849352424,
+      "round_medians_s": [
+        0.02010043749032775,
+        0.02014549949672073
+      ],
+      "tokens_per_s": 49.69445737202289,
+      "kv_cache_bytes": 477102080,
+      "peak_memory_bytes": 2265551060
+    },
+    {
+      "L": 16384,
+      "kind": "fp16",
+      "median_step_s": 0.02173503124868148,
+      "round_medians_s": [
+        0.021831874997587875,
+        0.021638187499775086
+      ],
+      "tokens_per_s": 46.00867551366706,
+      "kv_cache_bytes": 477102080,
+      "peak_memory_bytes": 2268890988
+    },
+    {
+      "L": 16384,
+      "kind": "int8",
+      "median_step_s": 0.02439479150052648,
+      "round_medians_s": [
+        0.024396854001679458,
+        0.024392728999373503
+      ],
+      "tokens_per_s": 40.99235691268024,
+      "kv_cache_bytes": 268369920,
+      "peak_memory_bytes": 1832312374
+    },
+    {
+      "L": 16384,
+      "kind": "k8v4",
+      "median_step_s": 0.024960146001831163,
+      "round_medians_s": [
+        0.024964146003185306,
+        0.02495614600047702
+      ],
+      "tokens_per_s": 40.063868213216246,
+      "kv_cache_bytes": 208732160,
+      "peak_memory_bytes": 1757173853
+    },
+    {
+      "L": 16384,
+      "kind": "no_attn",
+      "median_step_s": 0.01303805200222996,
+      "round_medians_s": [
+        0.013935187504102942,
+        0.01214091650035698
+      ],
+      "tokens_per_s": 76.69857428310343,
+      "kv_cache_bytes": 477102080,
+      "peak_memory_bytes": 1971563696
+    }
+  ],
+  "note": "no_attn = timing-only variant with decode attention replaced by zeros"
+}

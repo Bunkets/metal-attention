@@ -29,6 +29,7 @@ interrupts, clock ramp-up) would drag a mean around but barely move a median.
 from __future__ import annotations
 
 import json
+import os
 import platform
 import statistics
 import subprocess
@@ -203,9 +204,18 @@ def power_state() -> dict:
 
 
 def require_ac_power() -> None:
-    """Refuse to benchmark on battery (numbers would not be comparable)."""
+    """Refuse to benchmark on battery (numbers would not be comparable).
+
+    Override with METAL_ATTENTION_ALLOW_BATTERY=1 (Low Power Mode is never
+    allowed); the power state is recorded in every result file either way.
+    """
     ps = power_state()
-    if ps["power_source"] == "battery" or ps["low_power_mode"]:
+    if ps["low_power_mode"]:
+        raise SystemExit(f"Refusing to benchmark in Low Power Mode: {ps}.")
+    if ps["power_source"] == "battery" and os.environ.get("METAL_ATTENTION_ALLOW_BATTERY") == "1":
+        print(f"WARNING: benchmarking on battery (owner-approved override): {ps}")
+        return
+    if ps["power_source"] == "battery":
         raise SystemExit(f"Refusing to benchmark: {ps}. Plug in and disable Low Power Mode.")
 
 

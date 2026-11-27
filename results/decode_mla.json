@@ -1,0 +1,721 @@
+{
+  "benchmark": "decode_mla",
+  "metadata": {
+    "timestamp_utc": "2026-11-27T01:40:04+00:00",
+    "device_name": "Apple M2",
+    "gpu_architecture": "applegpu_g14g",
+    "memory_size_bytes": 8589934592,
+    "max_recommended_working_set_bytes": 5726633984,
+    "macos_version": "15.6",
+    "kernel": "24.6.0",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "mlx_version": "0.32.4",
+    "git_commit": "aac0e74-dirty",
+    "hw_model": "Mac14,15",
+    "power_source": "battery",
+    "battery_percent": 69,
+    "low_power_mode": false
+  },
+  "models": {
+    "deepseek-v2-lite": {
+      "H": 16,
+      "d_c": 512,
+      "d_r": 64,
+      "d_n": 128,
+      "d_v": 128,
+      "layers": 27,
+      "source": "https://huggingface.co/deepseek-ai/DeepSeek-V2-Lite/raw/main/config.json"
+    },
+    "deepseek-v2": {
+      "H": 128,
+      "d_c": 512,
+      "d_r": 64,
+      "d_n": 128,
+      "d_v": 128,
+      "layers": 60,
+      "source": "https://huggingface.co/deepseek-ai/DeepSeek-V2/raw/main/config.json"
+    }
+  },
+  "memory": [
+    {
+      "model": "deepseek-v2-lite",
+      "mla_bytes_per_token_per_layer": 1152,
+      "mha_without_mla_bytes_per_token_per_layer": 10240,
+      "bench_mha_d128_bytes_per_token_per_layer": 8192,
+      "bench_gqa8_d128_bytes_per_token_per_layer": 1024
+    },
+    {
+      "model": "deepseek-v2",
+      "mla_bytes_per_token_per_layer": 1152,
+      "mha_without_mla_bytes_per_token_per_layer": 81920,
+      "bench_mha_d128_bytes_per_token_per_layer": 65536,
+      "bench_gqa8_d128_bytes_per_token_per_layer": 8192
+    }
+  ],
+  "rows": [
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "mla_staged",
+      "median_s": 0.00022908850041858386,
+      "round_medians_s": [
+        0.00023596362552780192,
+        0.00022545312640431803,
+        0.00022908850041858386
+      ],
+      "kv_bytes": 1179648,
+      "flops": 35651584,
+      "gbps": 5.14931128295214,
+      "tflops": 0.1556236298847758,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "mla_mma",
+      "median_s": 0.0001317134992859792,
+      "round_medians_s": [
+        0.00013437487541523296,
+        0.0001317134992859792,
+        0.00012918237553094514
+      ],
+      "kv_bytes": 1179648,
+      "flops": 35651584,
+      "gbps": 8.956166272970417,
+      "tflops": 0.2706752473608837,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "mla_full_mma",
+      "median_s": 0.0002849113752745325,
+      "round_medians_s": [
+        0.0002849113752745325,
+        0.0002817136246449081,
+        0.00029139587604731787
+      ],
+      "kv_bytes": 1179648,
+      "flops": 35651584,
+      "gbps": 4.140403305636094,
+      "tflops": 0.1251321887925575,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "mha_v6",
+      "median_s": 0.00017745312288752757,
+      "round_medians_s": [
+        0.0001796718752302695,
+        0.00017586975081940182,
+        0.00017745312288752757
+      ],
+      "kv_bytes": 8388608,
+      "flops": 8388608,
+      "gbps": 47.272247811140666,
+      "tflops": 0.047272247811140665,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "mha_sdpa",
+      "median_s": 0.00014539575022354256,
+      "round_medians_s": [
+        0.00014601575094275177,
+        0.0001441561253159307,
+        0.00014539575022354256
+      ],
+      "kv_bytes": 8388608,
+      "flops": 8388608,
+      "gbps": 57.69500131264299,
+      "tflops": 0.05769500131264299,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 1024,
+      "impl": "gqa8_v6",
+      "median_s": 0.00010888037286349572,
+      "round_medians_s": [
+        0.0001079686244338518,
+        0.00010997912613674998,
+        0.00010888037286349572
+      ],
+      "kv_bytes": 1048576,
+      "flops": 8388608,
+      "gbps": 9.630532780362618,
+      "tflops": 0.07704426224290094,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "mla_staged",
+      "median_s": 0.0006398021250788588,
+      "round_medians_s": [
+        0.0006457708768721204,
+        0.0006398021250788588,
+        0.0006306302511802642
+      ],
+      "kv_bytes": 4718592,
+      "flops": 142606336,
+      "gbps": 7.375080224090238,
+      "tflops": 0.2228913134391716,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "mla_mma",
+      "median_s": 0.0003020833755726926,
+      "round_medians_s": [
+        0.00030083862475294154,
+        0.00030755737498111557,
+        0.0003020833755726926
+      ],
+      "kv_bytes": 4718592,
+      "flops": 142606336,
+      "gbps": 15.620164436571352,
+      "tflops": 0.47207608074971197,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "mla_full_mma",
+      "median_s": 0.00036094799907004926,
+      "round_medians_s": [
+        0.00036094799907004926,
+        0.00035957287582277786,
+        0.0003636719993664883
+      ],
+      "kv_bytes": 4718592,
+      "flops": 142606336,
+      "gbps": 13.07277505944634,
+      "tflops": 0.39508831290771157,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "mha_v6",
+      "median_s": 0.00048792699999467004,
+      "round_medians_s": [
+        0.000496843749715481,
+        0.00048792699999467004,
+        0.0004845781259064097
+      ],
+      "kv_bytes": 33554432,
+      "flops": 33554432,
+      "gbps": 68.7693691891749,
+      "tflops": 0.0687693691891749,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "mha_sdpa",
+      "median_s": 0.00044235424866201356,
+      "round_medians_s": [
+        0.0004473698754736688,
+        0.00043777612518169917,
+        0.00044235424866201356
+      ],
+      "kv_bytes": 33554432,
+      "flops": 33554432,
+      "gbps": 75.85420983632892,
+      "tflops": 0.07585420983632891,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 4096,
+      "impl": "gqa8_v6",
+      "median_s": 0.0001557394989504246,
+      "round_medians_s": [
+        0.00015670825086999685,
+        0.0001537031257612398,
+        0.0001557394989504246
+      ],
+      "kv_bytes": 4194304,
+      "flops": 33554432,
+      "gbps": 26.931536496949573,
+      "tflops": 0.2154522919755966,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "mla_staged",
+      "median_s": 0.00204766674869461,
+      "round_medians_s": [
+        0.0020480885013967054,
+        0.0019740728748729452,
+        0.00204766674869461
+      ],
+      "kv_bytes": 18874368,
+      "flops": 570425344,
+      "gbps": 9.21749987493445,
+      "tflops": 0.2785733295535745,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "mla_mma",
+      "median_s": 0.0007703855008003302,
+      "round_medians_s": [
+        0.0007724947499809787,
+        0.0007703855008003302,
+        0.0007578021268273005
+      ],
+      "kv_bytes": 18874368,
+      "flops": 570425344,
+      "gbps": 24.499900349100535,
+      "tflops": 0.7404414327728162,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "mla_full_mma",
+      "median_s": 0.000849604124596226,
+      "round_medians_s": [
+        0.000849604124596226,
+        0.000859244750245125,
+        0.0008476144994347123
+      ],
+      "kv_bytes": 18874368,
+      "flops": 570425344,
+      "gbps": 22.215485369695013,
+      "tflops": 0.6714013356174493,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "mha_v6",
+      "median_s": 0.0016776772499724757,
+      "round_medians_s": [
+        0.0016776772499724757,
+        0.0016975001235550735,
+        0.0015888957495917566
+      ],
+      "kv_bytes": 134217728,
+      "flops": 134217728,
+      "gbps": 80.00211483001395,
+      "tflops": 0.08000211483001395,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "mha_sdpa",
+      "median_s": 0.0018234636263514403,
+      "round_medians_s": [
+        0.0018257238752994454,
+        0.0018234636263514403,
+        0.00156460925063584
+      ],
+      "kv_bytes": 134217728,
+      "flops": 134217728,
+      "gbps": 73.60592559148306,
+      "tflops": 0.07360592559148306,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 16384,
+      "impl": "gqa8_v6",
+      "median_s": 0.00036365099913382437,
+      "round_medians_s": [
+        0.00036617174919229,
+        0.00036365099913382437,
+        0.0003563489990483504
+      ],
+      "kv_bytes": 16777216,
+      "flops": 134217728,
+      "gbps": 46.135487156535895,
+      "tflops": 0.3690838972522872,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "mla_staged",
+      "median_s": 0.004003239624580601,
+      "round_medians_s": [
+        0.003996541750893812,
+        0.00408221874931769,
+        0.004003239624580601
+      ],
+      "kv_bytes": 37748736,
+      "flops": 1140850688,
+      "gbps": 9.42954695197761,
+      "tflops": 0.28498186343754556,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "mla_mma",
+      "median_s": 0.0014207343738235068,
+      "round_medians_s": [
+        0.0014214217499102233,
+        0.0014207343738235068,
+        0.0014152187504805624
+      ],
+      "kv_bytes": 37748736,
+      "flops": 1140850688,
+      "gbps": 26.569875900454143,
+      "tflops": 0.8030006938803919,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "mla_full_mma",
+      "median_s": 0.0014867031241010409,
+      "round_medians_s": [
+        0.0014862917487334926,
+        0.0014907760014466476,
+        0.0014867031241010409
+      ],
+      "kv_bytes": 37748736,
+      "flops": 1140850688,
+      "gbps": 25.39090379784154,
+      "tflops": 0.7673695370014332,
+      "intensity_flop_per_byte": 30.22222222222222
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "mha_v6",
+      "median_s": 0.0036384427494340343,
+      "round_medians_s": [
+        0.0039013802525005303,
+        0.0036384427494340343,
+        0.0034075521252816543
+      ],
+      "kv_bytes": 268435456,
+      "flops": 268435456,
+      "gbps": 73.77756762608276,
+      "tflops": 0.07377756762608276,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "mha_sdpa",
+      "median_s": 0.003084619749643025,
+      "round_medians_s": [
+        0.0031164843749138527,
+        0.003084619749643025,
+        0.0030245886264310684
+      ],
+      "kv_bytes": 268435456,
+      "flops": 268435456,
+      "gbps": 87.02384014466138,
+      "tflops": 0.08702384014466137,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2-lite",
+      "H": 16,
+      "L": 32768,
+      "impl": "gqa8_v6",
+      "median_s": 0.0006102657498558983,
+      "round_medians_s": [
+        0.0006173332512844354,
+        0.0006084220003685914,
+        0.0006102657498558983
+      ],
+      "kv_bytes": 33554432,
+      "flops": 268435456,
+      "gbps": 54.98331179149934,
+      "tflops": 0.4398664943319947,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 1024,
+      "impl": "mla_mma",
+      "median_s": 0.00040861974957806524,
+      "round_medians_s": [
+        0.0004081980005139485,
+        0.00040861974957806524,
+        0.00040953637471830007
+      ],
+      "kv_bytes": 1179648,
+      "flops": 285212672,
+      "gbps": 2.886908920134397,
+      "tflops": 0.6979904233569386,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 1024,
+      "impl": "mla_full_mma",
+      "median_s": 0.0008636822512926301,
+      "round_medians_s": [
+        0.0008636822512926301,
+        0.0008279686262540054,
+        0.0009070573760254774
+      ],
+      "kv_bytes": 1179648,
+      "flops": 285212672,
+      "gbps": 1.365835639477921,
+      "tflops": 0.33022870572266183,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 1024,
+      "impl": "mha_v6",
+      "median_s": 0.0008691510010976344,
+      "round_medians_s": [
+        0.0008845313768688357,
+        0.0008691510010976344,
+        0.0008501771226292476
+      ],
+      "kv_bytes": 67108864,
+      "flops": 67108864,
+      "gbps": 77.21197342607842,
+      "tflops": 0.07721197342607841,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 1024,
+      "impl": "mha_sdpa",
+      "median_s": 0.000801499872977729,
+      "round_medians_s": [
+        0.0008137292479659664,
+        0.000801499872977729,
+        0.000795208250565338
+      ],
+      "kv_bytes": 67108864,
+      "flops": 67108864,
+      "gbps": 83.72910122952038,
+      "tflops": 0.08372910122952039,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 1024,
+      "impl": "gqa8_v6",
+      "median_s": 0.00024173437486751936,
+      "round_medians_s": [
+        0.0002449687508487841,
+        0.00024173437486751936,
+        0.00023563025024486706
+      ],
+      "kv_bytes": 8388608,
+      "flops": 67108864,
+      "gbps": 34.701758922773436,
+      "tflops": 0.2776140713821875,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 4096,
+      "impl": "mla_mma",
+      "median_s": 0.0013450832502712728,
+      "round_medians_s": [
+        0.001347578125205473,
+        0.0013400104999163887,
+        0.0013450832502712728
+      ],
+      "kv_bytes": 4718592,
+      "flops": 1140850688,
+      "gbps": 3.50802970674742,
+      "tflops": 0.8481636268758207,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 4096,
+      "impl": "mla_full_mma",
+      "median_s": 0.0017775832493498456,
+      "round_medians_s": [
+        0.0017731874977471307,
+        0.0018517395001254044,
+        0.0017775832493498456
+      ],
+      "kv_bytes": 4718592,
+      "flops": 1140850688,
+      "gbps": 2.6544984611695877,
+      "tflops": 0.6417987390561135,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 4096,
+      "impl": "mha_v6",
+      "median_s": 0.00390540612534096,
+      "round_medians_s": [
+        0.004303213499952108,
+        0.00390540612534096,
+        0.003521578124491498
+      ],
+      "kv_bytes": 268435456,
+      "flops": 268435456,
+      "gbps": 68.73432554381635,
+      "tflops": 0.06873432554381637,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 4096,
+      "impl": "mha_sdpa",
+      "median_s": 0.003101260375842685,
+      "round_medians_s": [
+        0.003101260375842685,
+        0.00312305212537467,
+        0.0030023019990039757
+      ],
+      "kv_bytes": 268435456,
+      "flops": 268435456,
+      "gbps": 86.55689089861079,
+      "tflops": 0.0865568908986108,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 4096,
+      "impl": "gqa8_v6",
+      "median_s": 0.0006067708745831624,
+      "round_medians_s": [
+        0.0006086406247050036,
+        0.0006067708745831624,
+        0.0006050886240700493
+      ],
+      "kv_bytes": 33554432,
+      "flops": 268435456,
+      "gbps": 55.30000434356893,
+      "tflops": 0.44240003474855144,
+      "intensity_flop_per_byte": 8.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 16384,
+      "impl": "mla_mma",
+      "median_s": 0.005058802125859074,
+      "round_medians_s": [
+        0.005613994750092388,
+        0.005002578123821877,
+        0.005058802125859074
+      ],
+      "kv_bytes": 18874368,
+      "flops": 4563402752,
+      "gbps": 3.730995506529087,
+      "tflops": 0.9020718024674771,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 16384,
+      "impl": "mla_full_mma",
+      "median_s": 0.0058797603742277715,
+      "round_medians_s": [
+        0.00605658324820979,
+        0.0058797603742277715,
+        0.005650474000503891
+      ],
+      "kv_bytes": 18874368,
+      "flops": 4563402752,
+      "gbps": 3.210057349059722,
+      "tflops": 0.7761205323948839,
+      "intensity_flop_per_byte": 241.77777777777777
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 16384,
+      "impl": "mha_v6",
+      "median_s": 0.013688776125491131,
+      "round_medians_s": [
+        0.013688776125491131,
+        0.013578572874394013,
+        0.013744213500103797
+      ],
+      "kv_bytes": 1073741824,
+      "flops": 1073741824,
+      "gbps": 78.43957810081257,
+      "tflops": 0.07843957810081256,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 16384,
+      "impl": "mha_sdpa",
+      "median_s": 0.012731744749544305,
+      "round_medians_s": [
+        0.012731744749544305,
+        0.012934093749208841,
+        0.012685578123637242
+      ],
+      "kv_bytes": 1073741824,
+      "flops": 1073741824,
+      "gbps": 84.3357956919794,
+      "tflops": 0.0843357956919794,
+      "intensity_flop_per_byte": 1.0
+    },
+    {
+      "model": "deepseek-v2",
+      "H": 128,
+      "L": 16384,
+      "impl": "gqa8_v6",
+      "median_s": 0.0021100885005580494,
+      "round_medians_s": [
+        0.0021078436238894938,
+        0.0021100885005580494,
+        0.0022155573751660995
+      ],
+      "kv_bytes": 134217728,
+      "flops": 1073741824,
+      "gbps": 63.607629710556594,
+      "tflops": 0.5088610376844528,
+      "intensity_flop_per_byte": 8.0
+    }
+  ]
+}

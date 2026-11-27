@@ -16,6 +16,8 @@
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-26: Charger not delivering power; owner approved running M5–M7 benchmarks ON BATTERY (87%, Low Power
+  Mode off) via METAL_ATTENTION_ALLOW_BATTERY=1. Those JSONs record power_source = battery; chapters must say so.
 - 2026-11-26: **M4 done** (Ch. 4, 46 pp; fixer step re-run after a network error). M5–M7 benchmarks blocked: on battery.
 - 2026-11-25 (evening): Ch. 3 done (53 pp). mlx-lm==0.32.2 installed; Qwen2.5-1.5B-Instruct-4bit downloaded
   (owner approved, ~880 MB, HF cache). M5/M6 benches refused to start: machine on battery (guard works) —
@@ -168,3 +170,17 @@
 - M7 integration: patch mlx_lm.models.{qwen2,llama}.scaled_dot_product_attention; decode on our caches →
   our kernels on the full preallocated buffer (new `cap` stride in v1/v6, no per-step slice copy). fp16:
   teacher-forced perplexity 22.596 vs 22.593 stock, top-1 agreement 99.6%; free-run 20 tokens identical.
+21. **Quantized KV cache was NOT faster (0.83–0.97× of fp16 v6) except Llama-3-8B at long L (1.15–1.36×)**,
+   although it reads 1.8–3.2× fewer bytes. Hypothesis 1: too many tiny load instructions (E byte loads per lane)
+   → vectorized code loads (uchar4 / one ushort for int4): small effect (Llama-3-8B 16K int8 1.15→1.21×,
+   others unchanged). Diagnosis from existing data: only the shape whose fp16 kernel already runs AT the roof
+   (Llama-3-8B, ~83 GB/s) gains; Qwen / Llama-3.2-1B fp16 run below the roof at these L, i.e. the per-key work
+   (simd_sum, exp, rescale per head) — not bytes — sets the time, and dequant adds a little more of it.
+   *Lesson:* compressing data only speeds up a kernel that is actually bandwidth-bound; check where you sit
+   on the roofline before compressing. Next step (not done): amortize per-key work (several keys per SIMD-group
+   iteration, fewer simd_sums), then compression pays off everywhere.
+22. **End-to-end with quantized caches is slower than fp16** (Qwen2.5-1.5B 16K: int8 41.3 vs fp16 44.6 tok/s):
+   kernel above, plus quantize-on-append runs ~8 small MLX ops per layer per token (28 layers).
+23. **"Full" MLA decode cost 3× the latent kernel at short L (408 vs 130 µs, 16 heads, L=1024).** absorb_query
+   and the W_UV projection cast the weights to fp32 every call (4 MiB / 32 MiB per step for 16 / 128 heads)
+   → batched matmuls in the weights' dtype. *Lesson:* a dtype cast is a full read + write of the tensor.
