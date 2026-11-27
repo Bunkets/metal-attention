@@ -10,12 +10,13 @@
 | 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (51 pp) | ✅ |
 | 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
 | 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
-| 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | | code ✅ |
+| 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | ✅ ch04 (46 pp) | ✅ |
 | 5 | Quantized KV cache | ✅ | ✅ 176 | pending (AC) | | code ✅ |
 | 6 | MLA decode | ✅ | ✅ 70 | pending (AC) | | code ✅ |
 | 7 | E2E integration & release | | | | | |
 
 ## Log
+- 2026-11-26: **M4 done** (Ch. 4, 46 pp; fixer step re-run after a network error). M5–M7 benchmarks blocked: on battery.
 - 2026-11-25 (evening): Ch. 3 done (53 pp). mlx-lm==0.32.2 installed; Qwen2.5-1.5B-Instruct-4bit downloaded
   (owner approved, ~880 MB, HF cache). M5/M6 benches refused to start: machine on battery (guard works) —
   waiting for AC.
