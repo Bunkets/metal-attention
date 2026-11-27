@@ -25,14 +25,14 @@ def speedup(d: dict) -> None:
             rs = [r for r in d["speed"] if r["shape"] == shape and r["format"] == f]
             if not rs:
                 continue
-            ax.plot([r["L"] for r in rs], [r["speedup_vs_fp16_v6"] for r in rs], "-o", markersize=3.5,
+            ax.plot([r["L"] for r in rs], [r["speedup_vs_fp16_v6"] for r in rs], marker="o", markersize=3.5,
                     color=SERIES[i], label=FMT_LABEL[f], ls="--" if f == "fp16_mlx_sdpa" else "-")
         ax.axhline(1, color=INK_2, lw=1)
         ax.set_xscale("log", base=2)
         ax.set_xlabel("L")
         ax.set_title(SHAPE_LABEL[shape], loc="left", fontsize=8)
     axes[0].set_ylabel("Speed-up vs fp16 cache (ours)")
-    axes[0].legend(fontsize=6.3, loc="upper left")
+    axes[1].legend(fontsize=6.3, loc="upper right")
     save(fig, "m5_quant_speedup")
 
 
