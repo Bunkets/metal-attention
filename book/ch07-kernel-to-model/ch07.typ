@@ -9,6 +9,9 @@
   commit: "8b8b894",
 )
 
+// One code size for every listing of the chapter.
+#show raw.where(block: true): set text(size: 7pt)
+
 #include "part1.typ"
 #include "part2.typ"
 #include "part3.typ"

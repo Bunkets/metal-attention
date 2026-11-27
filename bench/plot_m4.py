@@ -6,6 +6,8 @@ Run:  uv run python -m bench.plot_m4
 
 from __future__ import annotations
 
+from matplotlib.lines import Line2D
+
 from bench.plotting import INK, INK_2, SERIES, load, plt, save, style
 
 SHAPE_LABEL = {"llama3.2-1b": "Llama-3.2-1B", "qwen2.5-1.5b": "Qwen2.5-1.5B", "llama3-8b": "Llama-3-8B"}
@@ -41,15 +43,16 @@ def mixed_batch(d: dict) -> None:
         b = axes[0].bar([i + (j - 1) * w for i in x], t, w, color=col, label=lab)
         for bb, tt in zip(b, t):
             axes[0].text(bb.get_x() + w / 2, tt + 40, f"{tt:.0f}", ha="center", fontsize=6.5, color=INK)
-        mib = [next(r for r in rows if r["shape"] == s and r["impl"] == impl)["allocated_kv_bytes"] / 2**20
-               for s in SHAPE_LABEL]
-        axes[1].bar([i + (j - 1) * w for i in x], mib, w, color=col, label=lab)
-    real = [next(r for r in rows if r["shape"] == s)["real_kv_bytes"] / 2**20 for s in SHAPE_LABEL]
+        mb = [next(r for r in rows if r["shape"] == s and r["impl"] == impl)["allocated_kv_bytes"] / 1e6
+              for s in SHAPE_LABEL]
+        axes[1].bar([i + (j - 1) * w for i in x], mb, w, color=col, label=lab)
+    real = [next(r for r in rows if r["shape"] == s)["real_kv_bytes"] / 1e6 for s in SHAPE_LABEL]
     for i, rv in enumerate(real):
         axes[1].plot([i - 1.5 * w, i + 1.5 * w], [rv, rv], color=INK, lw=1.2)
     axes[0].set_ylabel("Time per decode step (µs)")
-    axes[1].set_ylabel("KV memory allocated (MiB)")
-    axes[1].text(-0.5, max(real) * 1.02, "— real tokens", fontsize=7, color=INK)
+    axes[1].set_ylabel("KV memory allocated (MB = 10$^6$ bytes)")
+    axes[1].legend(handles=[Line2D([], [], color=INK, lw=1.2, label="bytes of real tokens")], fontsize=6.5,
+                   loc="upper left")
     for ax in axes:
         ax.set_xticks(list(x), list(SHAPE_LABEL.values()), fontsize=7.5)
         ax.grid(axis="x", visible=False)
