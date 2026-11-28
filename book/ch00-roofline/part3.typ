@@ -1,7 +1,10 @@
 // Chapter 0, part 3: Results, Bugs and lessons, Summary, Exercises, Glossary,
 // Further reading, Appendix (solutions).
 // Every number below comes from results/bandwidth.json or results/compute.json
-// (as committed in c8df901) or is arithmetic shown in the text.
+// (as committed in c8df901) or is arithmetic shown in the text. Exception: the subsection
+// "A second run, two days later" (sec:rerun), Bug 24 and Exercise 11 also use the later re-run files
+// results/rerun-2026-11-27-ac/*.json (comparison.json written by bench/compare_rerun.py), and the
+// hot/cold 4 KiB copy figure from results/gpu_clock.json.
 #import "../template.typ": *
 
 // A compact "bug report" block: symptom -> diagnosis -> fix -> lesson.
@@ -12,7 +15,7 @@
   below: 0.9em,
   [
     #set par(justify: false)
-    #text(font: sans-font, weight: "bold", size: 9.5pt)[#title]
+    #block(sticky: true, below: 1.05em, text(font: sans-font, weight: "bold", size: 9.5pt)[#title])
     #v(-2pt)
     #grid(
       columns: (5.6em, 1fr),
@@ -31,7 +34,8 @@
 Everything we have built so far exists to produce two files, `results/bandwidth.json` and
 `results/compute.json`, written by `bench/bandwidth.py` and `bench/compute.py`. This section reads them.
 Every number quoted here is copied from those files or computed from them in front of you, and every figure was
-drawn from them by `bench/plot_roofline.py`. Both files record the conditions they were measured under: Apple M2
+drawn from them by `bench/plot_roofline.py`. The exception is the last subsection, @sec:rerun, which compares
+these files with a re-run added later (`results/rerun-2026-11-27-ac/`, plotted by `bench/compare_rerun.py`). Both files record the conditions they were measured under: Apple M2
 (GPU family string `applegpu_g14g`), 8 GB of memory, MacBook Air `Mac14,15`, macOS 15.6, MLX 0.32.4, on *AC power*
 at 80% battery with Low Power Mode off. (Their metadata names the source tree as `0f98a7b-dirty`, the parent
 commit plus the uncommitted changes that were then committed, with the JSON itself, as `c8df901`.)
@@ -121,7 +125,7 @@ only from 2 MiB upward does data movement take longer than the floor.
 0.2 ms fixed cost should cost a single dispatch only about 3%; yet the measured single and batched reads differ
 by more (75.1 versus 84.1 GB/s). At 512 MiB the copy rows are no help here: the memory cap of Bug 3 forces
 $k = 1$, so *both* copy rows are single dispatches, and their difference (86.3 versus 87.8 GB/s) is a direct
-measure of run-to-run noise. Our kernels and MLX's built-ins land within that noise of each other. Two more
+measure of within-session noise. Our kernels and MLX's built-ins land within that noise of each other. Two more
 details keep us honest: the copy curves zig-zag (75.5 GB/s at 8 MiB, 89.7 at 16 MiB, 76.8 at 32 MiB), a swing
 comparable to the spread of the five headline copy rounds (78.3 to 87.8 GB/s), so we do not read it as a real
 effect of size; and `mx.sum` beat our `read_sum` in the headline (87.4 versus 83.6 GB/s, about 4.5% faster). So our read kernel is a good but not perfect probe, and the "true" achievable read
@@ -333,15 +337,146 @@ Apple publishes 100 GB/s of unified-memory bandwidth for the M2. We did not meas
 and we treat it as a ceiling no program is promised. Against it:
 $ 83.6 / 100 = 83.6% "(our read)", quad 84.9 / 100 = 84.9% "(our copy)", quad 87.4 / 100 = 87.4% "(MLX's sum)". $
 We do not know how much of the remaining 13–16% is reachable by any program on this machine, and we will not
-pretend to. What we do know is that 83.6 GB/s is reproducible: five rounds spread only from 82.6 to 87.6 GB/s,
-and a minute of continuous load had the same median. From now on, "100% of achievable bandwidth" in this book
-means 83.6 GB/s, and a later kernel that reaches, say, 75 GB/s will be reported as $75 \/ 83.6 approx 90%$ of it.
+pretend to. What we do know is that 83.6 GB/s is reproducible *within a session*: five rounds spread only from
+82.6 to 87.6 GB/s, and a minute of continuous load had the same median. Between sessions it is less so: a re-run
+of the same benchmarks two days later measured 90.4 GB/s, outside that spread (@sec:rerun). We keep 83.6 GB/s as
+the reference all the same, so that every chapter of the book divides by the same number. From now on, "100% of
+achievable bandwidth" in this book means 83.6 GB/s, and a later kernel that reaches, say, 75 GB/s will be
+reported as $75 \/ 83.6 approx 90%$ of it — a figure to read as uncertain by roughly ±10%, for the reasons
+@sec:rerun gives.
+
+== A second run, two days later <sec:rerun>
+
+Everything above comes from the original run of 25 November 2026, the files pinned at commit `c8df901`. This
+subsection is different: its data were added *after* the chapter was written. On 27 November we re-ran the
+Milestone 0 and 1 benchmarks (`bench.bandwidth` and `bench.compute` from this chapter, `bench.vector_add`,
+`bench.reduction` and `bench.softmax` from Chapter 1) with the same kernels on the same machine. The new files
+are in `results/rerun-2026-11-27-ac/`; the script `bench/compare_rerun.py` matches every row of the old files
+with the same row of the new ones and writes `results/rerun-2026-11-27-ac/comparison.json` and @fig:rerun. The
+original files remain the cited results everywhere else in the book.
+
+Two things differed between the runs, and it matters that there are two. First, the *timing protocol*: since
+commit `7abc061` (Milestone 2), `time_fn` keeps the GPU busy for 1 s before the warmup and for 10 ms before every
+sample, the "hot-GPU" protocol that Chapter 2 introduces because a short kernel on a recently idle GPU can run
+much slower. The original run had no heat-up. Second, the *power state*: both runs were on AC power, but in the
+re-run the battery was charging (42–48%), while the original files record 80%.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto),
+    align: (left, right, right, right),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt) } else { none },
+    inset: (x: 6pt, y: 4pt),
+    table.header([*Quantity*], [*Original (25 Nov)*], [*Re-run (27 Nov)*], [*Speed ratio*]),
+    [Read bandwidth $beta$ (`read_sum`), GB/s], [83.6 (82.6–87.6)], [90.4 (83.4–92.6)], [1.081],
+    [Copy bandwidth (`copy`), GB/s], [84.9 (78.3–87.8)], [90.3 (72.9–99.2)], [1.063],
+    [Read bandwidth, `mx.sum`, GB/s], [87.4 (84.7–89.1)], [90.4 (85.9–94.2)], [1.035],
+    [Fixed cost of one `mx.eval` ($k = 1$), µs], [253.7 (233.6–285.5)], [238.8 (194.0–874.4)], [1.062],
+    [Lowest sample of 60 s sustained reads, GB/s], [57.5], [55.3], [0.962],
+    [`mx.matmul` best, fp32, TFLOP/s], [2.80 ($n = 2048$)], [2.97 ($n = 2048$)], [1.060],
+    [`mx.matmul` best, fp16, TFLOP/s], [3.16 ($n = 1024$)], [3.35 ($n = 2048$)], [1.058],
+    [FMA probe, fp32 / fp16, TFLOP/s], [1.46 / 2.71], [1.48 / 2.76], [1.011 / 1.017],
+  ),
+  caption: [The headline quantities of @tab:headline, original run versus re-run. Parentheses: the range of
+    the five headline rounds (bandwidths) or the p10–p90 band of 200 samples (fixed cost). Speed ratio: how
+    many times faster the re-run was (above 1: re-run faster; for the fixed cost, original time ÷ re-run
+    time). The two sustained minima are not directly comparable: the re-run's 60 s loop took 50 samples, each
+    preceded by the 1 s heat-up, versus 379 originally. Source: `results/rerun-2026-11-27-ac/comparison.json` and the re-run `bandwidth.json` and
+    `compute.json`.],
+) <tab:rerun>
+
+*The roof moved further than the rounds said it could.* The re-run read headline, 90.4 GB/s, is 8.1% above the
+original and lies outside the original five-round range of 82.6–87.6 GB/s. The re-run's own rounds
+(83.4–92.6) overlap the old ones, so neither run is "wrong"; but two medians of five rounds, taken two days apart,
+disagree by more than any reader of @tab:headline would have guessed from its ranges. Copy and `mx.sum` rose too
+(6.3% and 3.5%), and so did both compute roofs (about 6%). Even a *ratio* of two kernels measured in the same
+session moved: `mx.sum` was 4.5% faster than our `read_sum` originally, and the two tie at 90.4 GB/s in the
+re-run.
+
+#figure(
+  image("../../results/plots/m01_rerun_variation.svg", width: 100%),
+  caption: [Every matched row of the bandwidth sweep and of the three Chapter 1 benchmarks, as a speed ratio
+    (original median time ÷ re-run median time; above 1: the re-run was faster) against the bytes the call
+    touches. Circles: single dispatch; triangles: batched. Shaded band: ±10%. Drawn by
+    `bench/compare_rerun.py` from `results/rerun-2026-11-27-ac/comparison.json`.],
+) <fig:rerun>
+
+*Large transfers repeat; small ones do not.* @fig:rerun plots the rows of the bandwidth sweep and of the
+Chapter 1 benchmarks; @tab:rerun-groups summarizes, by size, all 374 matched memory rows (those 360 plus the seven
+dispatch-overhead rows and the seven thread-count-sweep rows). Rows that touch 64 MiB or more agree well: median ratio 1.02, and
+80% of them within ±10%. Rows below 1 MiB do not: their median ratio is 0.90 (the re-run was slower), only 34%
+are within ±10%, and 55% were more than 10% slower. The extremes sit at small sizes as well. The slowest row is a
+single-dispatch `max` reduction of $n = #[262,144]$ floats (exactly 1 MiB) with the `metal_simd` kernel: 213 µs
+originally, 747 µs in the re-run, a ratio of 0.29. The fastest is a batched serial `max` over $n = #[16,384]$
+floats, ratio 2.58. Small numbers are latency-bound (most of a small single-dispatch sample is fixed cost,
+@fig:dispatch_overhead), and in this comparison the latency-bound numbers are the ones that moved most.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right, right),
+    stroke: (x, y) => if y == 0 { (bottom: 0.6pt) } else { none },
+    inset: (x: 5pt, y: 4pt),
+    table.header([*Rows*], [*n*], [*median*], [*p10–p90*], [*within ±10%*], [*> 10% slower*],
+      [*> 10% faster*]),
+    [all memory rows], [374], [0.98], [0.81–1.12], [63%], [29%], [11%],
+    [below 1 MiB], [71], [0.90], [0.78–1.32], [34%], [55%], [17%],
+    [64 MiB and above], [103], [1.02], [0.94–1.12], [80%], [5%], [16%],
+  ),
+  caption: [Speed ratios (original ÷ re-run time) of the matched memory rows, grouped by bytes touched per
+    call. "Slower" and "faster" describe the re-run. Within ±10%: speed ratio 0.90–1.10; > 10% slower: re-run
+    time more than 1.1× the original (ratio below 0.909); > 10% faster: ratio above 1.10. The first two overlap
+    slightly (ratios 0.900–0.909), so a row's three entries can add to more than 100%. Source: the `groups` field
+    of `comparison.json`.],
+) <tab:rerun-groups>
+
+*The hot-GPU protocol barely changed the fixed cost.* We expected it to. In Chapter 2's hot/cold test
+(`results/gpu_clock.json`), a single-dispatch 4 KiB copy took 303.5 µs on a cold GPU and 209.8 µs on a hot one,
+so we suspected the original 253.7 µs of this chapter was partly a cold-GPU number and that the re-run would
+come out near the hot figure. It did not: the $k = 1$ median fell only to 238.8 µs, its p90 rose from 285.5 to
+874.4 µs, and the batched per-call times got *slower* — speed ratios between 0.79 and 0.88 for $k = 4$ to 64
+(for example 50.5 → 57.4 µs at $k = 4$ and 8.0 → 9.5 µs at $k = 64$). Across the sub-MiB rows, as we saw, the
+re-run was mostly slower (median speed ratio 0.90), not faster. On this evidence, a warm GPU did not make small sizes faster in this session.
+
+Two smaller observations from the compute file. The small matmuls ran much faster in the re-run ($n = 256$:
+0.34 → 0.54 TFLOP/s in fp32, 0.35 → 0.77 in fp16), another latency-bound case moving by a large factor. And
+the fp32 dip at $n = 4096$ of @tab:matmul, which we could not call repeatable, appeared again (2.49 TFLOP/s originally,
+2.32 in the re-run); two runs are still few.
+
+*What we did not test.* Because the two runs differ in protocol *and* in session, the data cannot say which
+difference caused which change. Candidates we can name but did not test: the hot-GPU protocol itself; the
+battery charging (42–48%) rather than holding at 80%; the thermal state of a fanless chassis at the start of
+each run; and background activity of the operating system. Separating them would take repeated runs that vary
+one condition at a time. We have not done that, so we do not choose among them.
+
+*What the book does with this.* We keep the original files as the cited results and 83.6 GB/s as $beta$, in
+this chapter and in every later one, so that all percent-of-roof figures in the book are divided by the same
+number and remain comparable with each other. The re-run is published beside them as a reproducibility check,
+not as a replacement. What the data support is this: a large (64 MiB and above), memory-bound measurement
+repeated in another session fell within ±10% of its first value in 80% of cases (p10–p90 of the ratio:
+0.94–1.12), and the roof itself moved by 8.1%. So read a figure such as "90% of the roof" as "roughly 80–100%",
+not as a three-digit fact, and do not treat a few percent between kernels measured on different days as a
+finding. A figure above 100% is possible: the re-run roof is $90.4 \/ 83.6 approx 108%$ of the reference. For
+numbers below 1 MiB, or anything dominated by fixed cost, the uncertainty is larger still (p10–p90 of
+0.78–1.32 between sessions), and two such numbers should only be compared when they were measured in the same
+session. Exercise 11 works
+through a bound.
+
+#block(breakable: false)[
+#key-idea[
+  The spread *within* one session can underestimate the spread *between* sessions: here a second session's
+  median fell outside the first session's rounds.
+  Before you quote a hardware limit to three digits, measure it again on another day; and report where the
+  number came from, so a reader can tell which session's roof a percentage is divided by.
+]
+]
 
 = Bugs and lessons <sec:bugs>
 
 Benchmarks fail quietly: a broken one still prints a number. Here are the seven most instructive problems we hit
 while building Milestone 0, taken from the bug log in `PROGRESS.md` and numbered as they are there (the
-comment on line 60 of `probes.py` in @lst:probes-rest cites "bug \#6" by the same number). Each follows the same arc —
+comment on line 60 of `probes.py` in @lst:probes-rest cites "bug \#6" by the same number). An eighth, Bug 24,
+came later, when we re-ran the benchmarks after the chapter was written (@sec:rerun). Each follows the same arc —
 symptom, diagnosis, fix, lesson — because that arc *is* the debugging method.
 
 #bug(
@@ -443,10 +578,32 @@ MAX_LIVE_OUT = 512 * MiB
     saves the next person (often you) from repeating it.],
 )
 
-#aside("The pattern behind all seven")[
-  Four of the seven bugs (2, 4, 6 and 7) produced a *plausible-looking number* rather than a crash. The defence
+#bug(
+  [Bug 24 (a hypothesis the re-run did not support): "the small-size numbers were slow because the GPU was cold"],
+  [Re-running the Milestone 0/1 benchmarks two days later moved the read headline from 83.6 to 90.4 GB/s,
+    outside the original five-round range of 82.6–87.6 GB/s; most rows below 1 MiB came out *slower*.],
+  [Hypothesis: the original run had no GPU heat-up, so its small, latency-bound numbers (the fixed cost of
+    253.7 µs above all) were partly measured on a cold GPU, and the hot-GPU protocol of Chapter 2 should make
+    them faster. Test: re-run with that protocol and compare row by row (`bench/compare_rerun.py`). Result: the
+    $k = 1$ fixed cost moved only to 238.8 µs, batched per-call costs got slower (speed ratios 0.79–0.88 for
+    $k >= 4$), and sub-MiB rows had a median speed ratio of 0.90. Rows of 64 MiB and more agreed (median 1.02).
+    The other differences between the runs — battery charging (42–48%) instead of 80%, thermal state,
+    background activity — were not tested, and they changed together with the protocol; so the hypothesis is
+    not supported by this re-run, but it is not refuted either (an untested confound could have hidden a
+    benefit).],
+  [No code change. The original files stay the cited results; the re-run is published beside them in
+    `results/rerun-2026-11-27-ac/`, and @sec:rerun explains how to read percent-of-roof figures (±10% or so for
+    large transfers, worse for small ones).],
+  [The spread within one session underestimates the spread between sessions. Repeat a headline on another day
+    before quoting it to three digits, and change one condition at a time if you want to know *why* a number
+    moved.],
+)
+
+#aside("The pattern behind them")[
+  Four of the first seven bugs (2, 4, 6 and 7) produced a *plausible-looking number* rather than a crash. The defence
   is the same each time: predict what the number should be from first principles (bytes ÷ bandwidth, FLOPs ÷
-  peak), and treat any disagreement larger than the noise as a bug until explained.
+  peak), and treat any disagreement larger than the noise as a bug until explained. Bug 24 adds a caveat to
+  "the noise": it must be measured across sessions, not only across the rounds of one run.
 ]
 
 = Summary <sec:summary>
@@ -471,6 +628,11 @@ MAX_LIVE_OUT = 512 * MiB
   use the matmul as the compute roof and say so.
 - The bug log teaches the method: predict, measure, compare, and treat an unexplained gap as a bug. Record power
   state and memory budget with every run.
+- *Between sessions, numbers move more than within one.* A re-run two days later (@sec:rerun) measured the read
+  roof at 90.4 GB/s, outside the original rounds' 82.6–87.6 GB/s. Transfers of 64 MiB and more agreed (median
+  speed ratio 1.02, 80% within ±10%); rows below 1 MiB did not (median 0.90, only 34% within ±10%), and the
+  hot-GPU protocol did not bring the fixed cost near the hot figure. The book keeps 83.6 GB/s as $beta$ throughout; read its
+  percent-of-roof figures as uncertain by roughly ±10%.
 
 = Exercises <sec:exercises>
 
@@ -552,6 +714,17 @@ $pi_"fp16" = 3.16$ TFLOP/s. Numbered solutions are in Appendix A.
   (78.3–87.8 GB/s).
 ]
 
+#exercise("medium")[
+  *How sure is "93% of the roof"?* (Added with the re-run of @sec:rerun, hence after the hard exercises.) A memory-bound kernel reaches 78.0 GB/s on a 256 MiB input in some session.
+  (a) Express this as a percentage of the original roof (83.6 GB/s) and of the re-run roof (90.4 GB/s) of
+  @tab:rerun. (b) Suppose the kernel's own number, measured in another session, could differ by any speed ratio
+  in the p10–p90 range of the 64 MiB-and-above group of @tab:rerun-groups (0.94 to 1.12). If the kernel and the
+  roof come from different sessions, what range of percent-of-roof figures could a reader end up with?
+  (c) Originally `mx.sum` ran at 87.4 GB/s against our 83.6; in the re-run both ran at 90.4. Does measuring a
+  kernel and the roof in the same session make the percentage safe? (d) Write the sentence you would publish
+  about this kernel.
+]
+
 = Glossary <sec:glossary>
 
 #glossary(
@@ -613,6 +786,9 @@ $pi_"fp16" = 3.16$ TFLOP/s. Numbered solutions are in Appendix A.
   ("Ridge point", [$I^* = pi \/ beta$, where the memory and compute roofs meet; about 33.5 FLOP/B for our fp32
     roof.]),
   ("Roofline", [The model $P(I) = min(pi, beta I)$ of attainable performance versus arithmetic intensity.]),
+  ("Run-to-run variation", [(Between sessions.) How much the same benchmark, on the same machine and code, moves
+    between sessions run at different times. Larger than the spread of rounds within one session: our read roof
+    measured 83.6 and, two days later, 90.4 GB/s (@sec:rerun).]),
   ("SIMD-group", [32 threads that execute in lockstep (NVIDIA calls this a warp).]),
   ("SIMD-group function", [A function such as `simd_sum` that exchanges values among the lanes of a SIMD-group
     without going through memory.]),
@@ -733,7 +909,7 @@ $pi_"fp16" = 3.16$ TFLOP/s. Numbered solutions are in Appendix A.
   (b) The headline, 83.6 GB/s. It is the median over five rounds separated by cool-downs, and those rounds
   agree to within 82.6–87.6 GB/s; a single sweep row has no such protection. The procedure exists exactly
   because one row can land in a dip (or, for small inputs, be helped by caches): the median of rounds is
-  reproducible, and the cool-downs keep earlier experiments' heat from leaking into later ones on a fanless
+  reproducible within a session (between sessions it moved by 8%, @sec:rerun), and the cool-downs keep earlier experiments' heat from leaking into later ones on a fanless
   machine. A maximum would be no better; it rewards a lucky outlier or a timing artifact.
 ]
 
@@ -855,9 +1031,35 @@ $pi_"fp16" = 3.16$ TFLOP/s. Numbered solutions are in Appendix A.
   We checked the kernel's correctness (it matches $2x$ for 4, 1024 and $2^(26)$ elements) but deliberately
   did not record a timing in `results/`: measuring it is your exercise.
 
-  (c) Expect a result within the spread of the headline copy rounds (78.3–87.8 GB/s), because the kernel is a copy with one extra multiply
+  (c) Expect a result within the spread of the headline copy rounds (78.3–87.8 GB/s), or, if you measure in a
+  different session from ours, within the wider between-session variation of @sec:rerun (the re-run copy
+  headline was 90.3 GB/s), because the kernel is a copy with one extra multiply
   per element and multiplies are nowhere near the binding limit at $I = 1\/8$. If you see a much larger gap, check
   the usual suspects from the bug list before suspecting the kernel: power source, other running apps, a missing
   warmup, and whether you divided by the right number of bytes (reads plus writes).
 ]
+
+#solution[
+  (a) $78.0 \/ 83.6 approx 93.3%$ of the original roof, and $78.0 \/ 90.4 approx 86.3%$ of the re-run roof. The
+  same measurement gives two percentages seven points apart, depending only on which session's roof it is
+  divided by.
+
+  (b) In another session the kernel could measure between $78.0 times 0.94 approx 73.3$ and
+  $78.0 times 1.12 approx 87.4$ GB/s. The lowest percentage pairs the slow kernel with the fast roof:
+  $73.3 \/ 90.4 approx 81%$; the highest pairs the fast kernel with the slow roof: $87.4 \/ 83.6 approx 104.5%$.
+  So "93%" could have been reported as anything from about 81% to about 105%. This is pessimistic (it combines two
+  extremes, and p10–p90 is not a hard bound), but it shows why the chapter says "roughly ±10%".
+
+  (c) Not automatically. `mx.sum` was $87.4 \/ 83.6 approx 104.5%$ of our read roof originally and
+  $90.4 \/ 90.4 = 100.0%$ in the re-run: a same-session ratio that changed by about 4% (104.5% to 100.0%). That is less than the
+  8.1% the read roof itself moved, but more than the 3.5% that `mx.sum` moved. One pair of runs cannot tell us
+  whether same-session ratios are generally more stable; measuring kernel and roof together, interleaved, is
+  still good practice, but it does not remove between-session variation, and you should check rather than assume.
+
+  (d) For example: "The kernel reached 78.0 GB/s, 93% of the 83.6 GB/s read roof we measured on this machine; a
+  re-run of the roof benchmark two days later measured 90.4 GB/s (86%), so we regard the percentage as uncertain
+  by about ±10%." The sentence names the roof, the session question and the uncertainty, and makes no claim the
+  data do not support.
+]
+
 ]

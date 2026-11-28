@@ -39,7 +39,9 @@ chapter is the ruler for the whole book.
 
 All code listings and numbers in this chapter come from commit `c8df901`; every number is taken from
 `results/bandwidth.json` or `results/compute.json`, or is arithmetic we show you, or is explicitly marked as a
-hypothetical value chosen for illustration.
+hypothetical value chosen for illustration. The one exception is @sec:rerun ("A second run, two days later"),
+together with Bug 24 and Exercise 11: they use re-run files added later (`results/rerun-2026-11-27-ac/`, written
+with `bench/compare_rerun.py`) and `results/gpu_clock.json`.
 
 = Motivation
 

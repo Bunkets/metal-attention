@@ -1,13 +1,14 @@
 # PROGRESS
 
 ## Current milestone
-**All milestones 0–7 complete** (code, tests, benchmarks, chapters, combined book). One open item: re-run M0/M1 small-size benchmarks with the hot-GPU protocol on AC and revise Ch. 0/1 (needs a working charger).
+**All milestones 0–7 complete** (code, tests, benchmarks, chapters, combined book). M0/M1 re-run on AC with the hot-GPU
+protocol (2026-11-27) is published as a reproducibility check (results/rerun-2026-11-27-ac/, bug #24); no open items.
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
 |---|-----------|------|-------|-------|-------------|--------|
-| 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (43 pp) | ✅ |
-| 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (51 pp) | ✅ |
+| 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (47 pp) | ✅ |
+| 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (54 pp) | ✅ |
 | 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
 | 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
 | 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | ✅ ch04 (46 pp) | ✅ |
@@ -16,6 +17,12 @@
 | 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (battery) | ✅ ch07 (51 pp) | ✅ |
 
 ## Log
+- 2026-11-27: Charger working. **M0/M1 re-run on AC with the hot-GPU protocol** (bandwidth, compute, vector_add,
+  reduction, softmax) → results/rerun-2026-11-27-ac/ + bench/compare_rerun.py (comparison.json,
+  plots/m01_rerun_variation). The re-run did not confirm the "small sizes were measured cold" expectation, and its
+  read roof (90.4 GB/s) lies outside the original 5-round spread (bug #24). Owner decision: keep the original
+  results as the cited ones (one consistent 83.6 GB/s roof across Ch. 0–7) and add re-run sections to Ch. 0 and 1. Ch. 0 → 47 pp
+  (§0.10.9, Bug 24, Ex. 11), Ch. 1 → 54 pp (§1.15.8); combined book rebuilt: 409 pages, 193 index terms.
 - 2026-11-26: **Chapters 5–7 done** (3 chapter workflows in parallel, each draft → 4 reviewers → fixer; then
   hand-checked). Combined book: book/pdf/metal-attention-book.pdf, 402 pages, title + contents + index of 192 terms
   (book/tools/build_book.py). README with results, usage, reproduction, limitations. 1361 tests pass.
@@ -112,9 +119,8 @@
    read unchanged (92 GB/s, the kernel heats the GPU itself) → harness `gpu_heat()`; `time_fn` now heats
    1 s before warmup and re-heats 10 ms before every sample (defaults); two repeats agree within ~2% →
    *Lesson:* a GPU's clock is a hidden variable; time short kernels on a GPU kept as busy as in production.
-   **Consequence:** M0's dispatch-overhead numbers (cold k=1: 283 µs vs hot 194 µs) and M1's small-size
-   points were measured partly cold. Large-transfer numbers (M0 roof 83.6 GB/s) are unaffected.
-   TODO before final book: re-run M0 overhead/sweeps + M1 benches with the hot protocol and revise Ch. 0/1.
+   **Consequence (suspected):** M0's dispatch-overhead numbers (cold k=1: 283 µs vs hot 194 µs) and M1's
+   small-size points were measured partly cold. Re-run with the hot protocol on 2026-11-27: NOT confirmed — see #24.
 10. **Hypothesis rejected: "split-K is slow because the merge kernel is latency-bound".** Timed the two
    kernels separately (Qwen shape, L=32768): merge 31–41 µs at any split count; the PARTIAL kernel grew
    732 → 2210 µs from 2 → 128 splits. *Lesson:* time the pieces before optimizing one.
@@ -187,6 +193,14 @@
 23. **"Full" MLA decode cost 3× the latent kernel at short L (408 vs 130 µs, 16 heads, L=1024).** absorb_query
    and the W_UV projection cast the weights to fp32 every call (4 MiB / 32 MiB per step for 16 / 128 heads)
    → batched matmuls in the weights' dtype. *Lesson:* a dtype cast is a full read + write of the tensor.
+24. **Re-running M0/M1 two days later (AC, hot-GPU protocol) moved the read roof 83.6 → 90.4 GB/s**, outside the
+   original 5-round spread (82.6–87.6). Expected the hot protocol to speed up small sizes (#9); instead the
+   single-dispatch overhead barely moved (253.7 → 238.8 µs) and rows < 1 MiB got slower (median speed ratio
+   0.90; only 34% within ±10%); rows ≥ 64 MiB agree (median 1.02, 80% within ±10%)
+   (results/rerun-2026-11-27-ac/comparison.json). Untested confounds: battery charging (42–48% vs a steady 80%),
+   fanless thermal state, background activity. → kept the original files as the cited results; published the
+   re-run beside them; Ch. 0/1 explain it. *Lesson:* the spread *within* one session underestimates the spread
+   *between* sessions; quote percent-of-roof numbers as ±~10%, and small-size numbers as rough.
 - **Spec deviation (memory):** bench/e2e.py peak memory 1.49 / 1.76 / 2.11 GiB at L = 2048 / 8192 / 16384 (fp16 cache)
   exceeds the ~1.5 GB working-set guideline (4-bit model alone ≈ 0.87 GB). Swap was not monitored during the run. Disclosed in
   README Limitations and Ch. 7.
@@ -200,6 +214,7 @@
   our kernels with identical greedy text.
 - **Known limitations:** short-L overhead (two launches), quantized cache not faster except where fp16 is at
   the roof (bug #21), int4 keys unusable per-token, MLA MMA at ~0.9 TFLOP/s, M5–M7 measured on battery,
-  e2e peak memory 2.1 GiB at 16K (> 1.5 GB guideline), M0/M1 small-size numbers predate the hot-GPU protocol.
+  e2e peak memory 2.1 GiB at 16K (> 1.5 GB guideline), between-session variation of M0/M1 numbers (read roof 83.6 vs
+  90.4 GB/s in an AC re-run; small sizes least repeatable, bug #24).
 - **Next steps:** amortize per-key work, per-channel key quantization, fused quantize-on-append, single-launch
   short-L decode, MMA tuning, prefill kernel.

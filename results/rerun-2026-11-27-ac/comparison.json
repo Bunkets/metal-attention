@@ -1,0 +1,6626 @@
+{
+ "benchmark": "compare_rerun",
+ "definition": "speed_ratio = original median_s / re-run median_s per matched row (>1: re-run faster)",
+ "original": {
+  "bandwidth": {
+   "timestamp_utc": "2026-11-25T08:51:00+00:00",
+   "git_commit": "0f98a7b-dirty",
+   "power_source": "AC",
+   "battery_percent": 80
+  },
+  "vector_add": {
+   "timestamp_utc": "2026-11-25T09:19:09+00:00",
+   "git_commit": "afaefb9-dirty",
+   "power_source": "AC",
+   "battery_percent": 80
+  },
+  "reduction": {
+   "timestamp_utc": "2026-11-25T09:20:50+00:00",
+   "git_commit": "afaefb9-dirty",
+   "power_source": "AC",
+   "battery_percent": 80
+  },
+  "softmax": {
+   "timestamp_utc": "2026-11-25T09:22:31+00:00",
+   "git_commit": "afaefb9-dirty",
+   "power_source": "AC",
+   "battery_percent": 80
+  },
+  "compute": {
+   "timestamp_utc": "2026-11-25T08:45:21+00:00",
+   "git_commit": "0f98a7b-dirty",
+   "power_source": "AC",
+   "battery_percent": 80
+  }
+ },
+ "rerun": {
+  "bandwidth": {
+   "timestamp_utc": "2026-11-27T23:31:54+00:00",
+   "git_commit": "2952678",
+   "power_source": "AC",
+   "battery_percent": 42
+  },
+  "vector_add": {
+   "timestamp_utc": "2026-11-27T23:36:35+00:00",
+   "git_commit": "2952678-dirty",
+   "power_source": "AC",
+   "battery_percent": 44
+  },
+  "reduction": {
+   "timestamp_utc": "2026-11-27T23:42:41+00:00",
+   "git_commit": "2952678-dirty",
+   "power_source": "AC",
+   "battery_percent": 47
+  },
+  "softmax": {
+   "timestamp_utc": "2026-11-27T23:44:57+00:00",
+   "git_commit": "2952678-dirty",
+   "power_source": "AC",
+   "battery_percent": 48
+  },
+  "compute": {
+   "timestamp_utc": "2026-11-27T23:34:00+00:00",
+   "git_commit": "2952678-dirty",
+   "power_source": "AC",
+   "battery_percent": 43
+  }
+ },
+ "protocol": {
+  "original": "no GPU heat-up before timing (bench/harness.py at commits c8df901/9cea1a5)",
+  "rerun": "time_fn heat_s=1.0, rewarm_s=0.01 (hot-GPU protocol, added at 7abc061)"
+ },
+ "headline": {
+  "peak_read_gbps": {
+   "original": 83.62678795287884,
+   "rerun": 90.41504961764481
+  },
+  "peak_read_range_gbps": {
+   "original": [
+    82.61035347403863,
+    87.57345794548718
+   ],
+   "rerun": [
+    83.37630881129171,
+    92.58914294813312
+   ]
+  },
+  "peak_copy_gbps": {
+   "original": 84.93449010220637,
+   "rerun": 90.30755393715545
+  },
+  "peak_copy_range_gbps": {
+   "original": [
+    78.25345733025028,
+    87.79334332807119
+   ],
+   "rerun": [
+    72.90149361199379,
+    99.19742765251301
+   ]
+  },
+  "mlx_sum_read_gbps": {
+   "original": 87.35778414135797,
+   "rerun": 90.38603265015362
+  },
+  "dispatch_overhead_us_single": {
+   "original": 253.74999677296728,
+   "rerun": 238.83300309535116
+  },
+  "sustained_min_gbps": {
+   "original": 57.462368834021426,
+   "rerun": 55.26389728436374
+  },
+  "matmul_best_tflops_fp16": {
+   "original": 3.1640743292202216,
+   "rerun": 3.3478078936679987
+  },
+  "matmul_best_tflops_fp32": {
+   "original": 2.7994894695812977,
+   "rerun": 2.966852648050975
+  }
+ },
+ "groups": {
+  "all_memory_rows": {
+   "n_rows": 374,
+   "median_speed_ratio": 0.9767286632082971,
+   "p10_speed_ratio": 0.8080551968016009,
+   "p90_speed_ratio": 1.118496218185912,
+   "min_speed_ratio": 0.28514057918354063,
+   "max_speed_ratio": 2.576102183031069,
+   "frac_within_10pct": 0.6310160427807486,
+   "frac_rerun_slower_gt_10pct": 0.28609625668449196,
+   "frac_rerun_faster_gt_10pct": 0.11497326203208556
+  },
+  "small_lt_1MiB": {
+   "n_rows": 71,
+   "median_speed_ratio": 0.9020264352068726,
+   "p10_speed_ratio": 0.7817549442810554,
+   "p90_speed_ratio": 1.3202758215106047,
+   "min_speed_ratio": 0.47547137712082566,
+   "max_speed_ratio": 2.576102183031069,
+   "frac_within_10pct": 0.3380281690140845,
+   "frac_rerun_slower_gt_10pct": 0.5492957746478874,
+   "frac_rerun_faster_gt_10pct": 0.16901408450704225
+  },
+  "large_ge_64MiB": {
+   "n_rows": 103,
+   "median_speed_ratio": 1.016070590526077,
+   "p10_speed_ratio": 0.9368430577079424,
+   "p90_speed_ratio": 1.1235496871631507,
+   "min_speed_ratio": 0.8071827151416283,
+   "max_speed_ratio": 1.2552704531827128,
+   "frac_within_10pct": 0.7961165048543689,
+   "frac_rerun_slower_gt_10pct": 0.04854368932038835,
+   "frac_rerun_faster_gt_10pct": 0.1553398058252427
+  },
+  "single_dispatch": {
+   "n_rows": 181,
+   "median_speed_ratio": 0.9550336034012652,
+   "p10_speed_ratio": 0.7746311401209465,
+   "p90_speed_ratio": 1.1246307728098048,
+   "min_speed_ratio": 0.28514057918354063,
+   "max_speed_ratio": 1.4953195889532251,
+   "frac_within_10pct": 0.574585635359116,
+   "frac_rerun_slower_gt_10pct": 0.32044198895027626,
+   "frac_rerun_faster_gt_10pct": 0.12154696132596685
+  },
+  "batched": {
+   "n_rows": 193,
+   "median_speed_ratio": 0.9882748831050713,
+   "p10_speed_ratio": 0.8380696960887061,
+   "p90_speed_ratio": 1.1076903871943475,
+   "min_speed_ratio": 0.32245280571133533,
+   "max_speed_ratio": 2.576102183031069,
+   "frac_within_10pct": 0.6839378238341969,
+   "frac_rerun_slower_gt_10pct": 0.2538860103626943,
+   "frac_rerun_faster_gt_10pct": 0.10880829015544041
+  },
+  "file:bandwidth.dispatch_overhead": {
+   "n_rows": 7,
+   "median_speed_ratio": 0.8465254916303994,
+   "p10_speed_ratio": 0.8170741008503416,
+   "p90_speed_ratio": 1.0510443505525386,
+   "min_speed_ratio": 0.7906810209068618,
+   "max_speed_ratio": 1.0624578407686005,
+   "frac_within_10pct": 0.2857142857142857,
+   "frac_rerun_slower_gt_10pct": 0.7142857142857143,
+   "frac_rerun_faster_gt_10pct": 0.0
+  },
+  "file:bandwidth.sweep": {
+   "n_rows": 84,
+   "median_speed_ratio": 0.997810154593295,
+   "p10_speed_ratio": 0.7386237519240961,
+   "p90_speed_ratio": 1.1290064691562685,
+   "min_speed_ratio": 0.4850783416471973,
+   "max_speed_ratio": 1.805584828107779,
+   "frac_within_10pct": 0.5714285714285714,
+   "frac_rerun_slower_gt_10pct": 0.2857142857142857,
+   "frac_rerun_faster_gt_10pct": 0.17857142857142858
+  },
+  "file:vector_add": {
+   "n_rows": 64,
+   "median_speed_ratio": 0.9523283452654944,
+   "p10_speed_ratio": 0.8006052263604883,
+   "p90_speed_ratio": 1.131391342976747,
+   "min_speed_ratio": 0.47547137712082566,
+   "max_speed_ratio": 1.4379317474302726,
+   "frac_within_10pct": 0.53125,
+   "frac_rerun_slower_gt_10pct": 0.40625,
+   "frac_rerun_faster_gt_10pct": 0.140625
+  },
+  "file:reduction": {
+   "n_rows": 140,
+   "median_speed_ratio": 0.9646376010764038,
+   "p10_speed_ratio": 0.7883829465107344,
+   "p90_speed_ratio": 1.0746559665656736,
+   "min_speed_ratio": 0.28514057918354063,
+   "max_speed_ratio": 2.576102183031069,
+   "frac_within_10pct": 0.6428571428571429,
+   "frac_rerun_slower_gt_10pct": 0.3,
+   "frac_rerun_faster_gt_10pct": 0.07142857142857142
+  },
+  "file:softmax": {
+   "n_rows": 72,
+   "median_speed_ratio": 0.9836127120797227,
+   "p10_speed_ratio": 0.8970701865749089,
+   "p90_speed_ratio": 1.1266307573898242,
+   "min_speed_ratio": 0.48716894704908903,
+   "max_speed_ratio": 1.273064635758549,
+   "frac_within_10pct": 0.7638888888888888,
+   "frac_rerun_slower_gt_10pct": 0.1388888888888889,
+   "frac_rerun_faster_gt_10pct": 0.125
+  },
+  "file:compute.matmul": {
+   "n_rows": 15,
+   "median_speed_ratio": 1.065729010811015,
+   "p10_speed_ratio": 0.9997426210786003,
+   "p90_speed_ratio": 1.8309174161383341,
+   "min_speed_ratio": 0.9327559018200422,
+   "max_speed_ratio": 2.196583725434873,
+   "frac_within_10pct": 0.6666666666666666,
+   "frac_rerun_slower_gt_10pct": 0.0,
+   "frac_rerun_faster_gt_10pct": 0.3333333333333333
+  },
+  "file:compute.fma": {
+   "n_rows": 6,
+   "median_speed_ratio": 1.015556613501666,
+   "p10_speed_ratio": 1.0121485180093197,
+   "p90_speed_ratio": 1.050917882574347,
+   "min_speed_ratio": 1.0108233178596968,
+   "max_speed_ratio": 1.068018193548535,
+   "frac_within_10pct": 1.0,
+   "frac_rerun_slower_gt_10pct": 0.0,
+   "frac_rerun_faster_gt_10pct": 0.0
+  }
+ },
+ "most_slower_rows": [
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00021304150141077116,
+   "new_median_s": 0.0007471455028280616,
+   "speed_ratio": 0.28514057918354063
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.930206255769008e-05,
+   "new_median_s": 9.08724068722222e-05,
+   "speed_ratio": 0.32245280571133533
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 5.2854187288176036e-05,
+   "new_median_s": 0.00014348437525768531,
+   "speed_ratio": 0.3683619710735372
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 786432
+   },
+   "mode": "single",
+   "bytes": 786432,
+   "old_median_s": 0.00017000050866045058,
+   "new_median_s": 0.0003575409937184304,
+   "speed_ratio": 0.47547137712082566
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 2097152,
+   "old_median_s": 3.487890671749483e-05,
+   "new_median_s": 7.190365704445867e-05,
+   "speed_ratio": 0.4850783416471973
+  }
+ ],
+ "most_faster_rows": [
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 9.970312521545566e-05,
+   "new_median_s": 3.870309410558548e-05,
+   "speed_ratio": 2.576102183031069
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 1048576,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 6.001690644552582e-05,
+   "new_median_s": 3.3239593903999776e-05,
+   "speed_ratio": 1.805584828107779
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 6.357290612868383e-05,
+   "new_median_s": 4.152343808527803e-05,
+   "speed_ratio": 1.5310125813311048
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00032962449768092483,
+   "new_median_s": 0.00022043749049771577,
+   "speed_ratio": 1.4953195889532251
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 49152
+   },
+   "mode": "batched",
+   "bytes": 49152,
+   "old_median_s": 2.683203138076351e-05,
+   "new_median_s": 1.8660156456462573e-05,
+   "speed_ratio": 1.4379317474302726
+  }
+ ],
+ "pairs": [
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 1,
+    "bytes": 8192
+   },
+   "mode": "single",
+   "bytes": 8192,
+   "old_median_s": 0.0002537499967729673,
+   "new_median_s": 0.00023883300309535116,
+   "speed_ratio": 1.0624578407686005
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 2,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 0.00012761449761455879,
+   "new_median_s": 0.00012230225547682494,
+   "speed_ratio": 1.0434353570751642
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 4,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 5.046875048719812e-05,
+   "new_median_s": 5.738549953093752e-05,
+   "speed_ratio": 0.8794686967914175
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 8,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 2.6960938157571945e-05,
+   "new_median_s": 3.1848938306211494e-05,
+   "speed_ratio": 0.8465254916303994
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 16,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 1.5355469258793164e-05,
+   "new_median_s": 1.9420561329752672e-05,
+   "speed_ratio": 0.7906810209068618
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 32,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 1.0473296697455226e-05,
+   "new_median_s": 1.2494140264607267e-05,
+   "speed_ratio": 0.8382566927892926
+  },
+  {
+   "file": "bandwidth.dispatch_overhead",
+   "id": {
+    "calls_per_eval": 64,
+    "bytes": 8192
+   },
+   "mode": "batched",
+   "bytes": 8192,
+   "old_median_s": 7.965492159200949e-06,
+   "new_median_s": 9.543289024804835e-06,
+   "speed_ratio": 0.8346694874793281
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 1,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 2097152,
+   "old_median_s": 0.00020772900461452082,
+   "new_median_s": 0.00025702151469886303,
+   "speed_ratio": 0.8082164049881375
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 2097152,
+   "old_median_s": 3.487890671749483e-05,
+   "new_median_s": 7.190365704445867e-05,
+   "speed_ratio": 0.4850783416471973
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 1,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 2097152,
+   "old_median_s": 0.0002223960036644712,
+   "new_median_s": 0.00023799949849490076,
+   "speed_ratio": 0.9344389592032528
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 2097152,
+   "old_median_s": 3.334765642648563e-05,
+   "new_median_s": 5.523437539523002e-05,
+   "speed_ratio": 0.603748230841142
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 2,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0002045210057985969,
+   "new_median_s": 0.0002975624956889078,
+   "speed_ratio": 0.6873211804636064
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 2,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 4.961459399055457e-05,
+   "new_median_s": 5.341406267689308e-05,
+   "speed_ratio": 0.9288676334297603
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 2,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0003537084994604811,
+   "new_median_s": 0.0004895835154457018,
+   "speed_ratio": 0.7224681556904051
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 2,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 5.570571875068708e-05,
+   "new_median_s": 6.614324956899509e-05,
+   "speed_ratio": 0.8421980944945795
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 4,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 8388608,
+   "old_median_s": 0.0003987500022049062,
+   "new_median_s": 0.0005513750074896961,
+   "speed_ratio": 0.723192014125446
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 4,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 8388608,
+   "old_median_s": 9.060543743544258e-05,
+   "new_median_s": 0.00010556249981164001,
+   "speed_ratio": 0.858310835733466
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 4,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 8388608,
+   "old_median_s": 0.0002976045070681721,
+   "new_median_s": 0.0003028330102097243,
+   "speed_ratio": 0.9827346987769555
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 4,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 8388608,
+   "old_median_s": 8.795831263341825e-05,
+   "new_median_s": 9.243231215805281e-05,
+   "speed_ratio": 0.9515970181835943
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 8,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00041377099842065945,
+   "new_median_s": 0.00045033349306322634,
+   "speed_ratio": 0.9188101813305866
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 8,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00022215621856958023,
+   "new_median_s": 0.00021827343789482256,
+   "speed_ratio": 1.0177886082347254
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 8,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00042004199349321425,
+   "new_median_s": 0.0004193960048723966,
+   "speed_ratio": 1.0015402832008717
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 8,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.000238893249843386,
+   "new_median_s": 0.00020681903060904006,
+   "speed_ratio": 1.1550835004878124
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 16,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007007085077930242,
+   "new_median_s": 0.0006647914997301996,
+   "speed_ratio": 1.054027477904578
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 16,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00037394659375422634,
+   "new_median_s": 0.00033726950005075196,
+   "speed_ratio": 1.1087471404854434
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 16,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006274164916248992,
+   "new_median_s": 0.0006148329994175583,
+   "speed_ratio": 1.0204665205336432
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 16,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00036471875000643195,
+   "new_median_s": 0.0003567408439266728,
+   "speed_ratio": 1.0223633099926146
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 32,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0010708335030358285,
+   "new_median_s": 0.0010521670046728104,
+   "speed_ratio": 1.017741003357944
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 32,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0008742031250221771,
+   "new_median_s": 0.0007749231881462038,
+   "speed_ratio": 1.128115842182338
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 32,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0010198330055573024,
+   "new_median_s": 0.0010459790064487606,
+   "speed_ratio": 0.9750033215482714
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 32,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0007937578434393799,
+   "new_median_s": 0.0007684153742957278,
+   "speed_ratio": 1.0329801693086622
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 64,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 134217728,
+   "old_median_s": 0.0019548335039871745,
+   "new_median_s": 0.001804500017897226,
+   "speed_ratio": 1.083310326738113
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 64,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 8
+   },
+   "mode": "batched",
+   "bytes": 134217728,
+   "old_median_s": 0.0015482031249121064,
+   "new_median_s": 0.0015231823126669042,
+   "speed_ratio": 1.0164266693731454
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 64,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 134217728,
+   "old_median_s": 0.0019582295062718913,
+   "new_median_s": 0.0018069170037051663,
+   "speed_ratio": 1.083740704335867
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 64,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 8
+   },
+   "mode": "batched",
+   "bytes": 134217728,
+   "old_median_s": 0.00170338537554926,
+   "new_median_s": 0.001543671874969732,
+   "speed_ratio": 1.1034633740299633
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 128,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.0036122909950790927,
+   "new_median_s": 0.003211979506886564,
+   "speed_ratio": 1.1246307728098048
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 128,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 4
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003221333376131952,
+   "new_median_s": 0.0030874166259309277,
+   "speed_ratio": 1.043375017506957
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 128,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.0037520624973694794,
+   "new_median_s": 0.003352374493260868,
+   "speed_ratio": 1.1192253445765343
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 128,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 4
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003152395873257774,
+   "new_median_s": 0.00303413025176269,
+   "speed_ratio": 1.038978426000788
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 256,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 536870912,
+   "old_median_s": 0.007154916995204985,
+   "new_median_s": 0.006128541979705915,
+   "speed_ratio": 1.1674745834976432
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 2
+   },
+   "mode": "batched",
+   "bytes": 536870912,
+   "old_median_s": 0.0064727499993750826,
+   "new_median_s": 0.005156458501005545,
+   "speed_ratio": 1.2552704531827128
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 256,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 536870912,
+   "old_median_s": 0.006695750009384938,
+   "new_median_s": 0.006808207981521264,
+   "speed_ratio": 0.9834820010725939
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 2
+   },
+   "mode": "batched",
+   "bytes": 536870912,
+   "old_median_s": 0.006372979500156362,
+   "new_median_s": 0.005153583493665792,
+   "speed_ratio": 1.2366112837774559
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "single",
+    "size_mib": 512,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1073741824,
+   "old_median_s": 0.012443917003110982,
+   "new_median_s": 0.013247250026324764,
+   "speed_ratio": 0.9393585067378204
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "metal_copy_float4",
+    "mode": "batched",
+    "size_mib": 512,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "batched",
+   "bytes": 1073741824,
+   "old_median_s": 0.012234958005137742,
+   "new_median_s": 0.012263457989320159,
+   "speed_ratio": 0.9976760238256422
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "single",
+    "size_mib": 512,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1073741824,
+   "old_median_s": 0.012547458012704737,
+   "new_median_s": 0.012204291997477412,
+   "speed_ratio": 1.0281184697398469
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "copy",
+    "impl": "mlx_multiply_by_one",
+    "mode": "batched",
+    "size_mib": 512,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "batched",
+   "bytes": 1073741824,
+   "old_median_s": 0.012220167001942173,
+   "new_median_s": 0.012308458011830226,
+   "speed_ratio": 0.9928268017160888
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 1,
+    "bytes_moved": 1048576,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.0002052710042335093,
+   "new_median_s": 0.00023108351160772145,
+   "speed_ratio": 0.8882979266039955
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 1048576,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.4673156076460145e-05,
+   "new_median_s": 2.384118670306634e-05,
+   "speed_ratio": 1.0348963071241248
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 1,
+    "bytes_moved": 1048576,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00023285399947781116,
+   "new_median_s": 0.00024829150061123073,
+   "speed_ratio": 0.9378250922991067
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 1,
+    "bytes_moved": 1048576,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 6.001690644552582e-05,
+   "new_median_s": 3.3239593903999776e-05,
+   "speed_ratio": 1.805584828107779
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 2,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 2097152,
+   "old_median_s": 0.00019908349349861965,
+   "new_median_s": 0.0002555834944359958,
+   "speed_ratio": 0.7789372077330091
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 2,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 2097152,
+   "old_median_s": 2.5589843971829396e-05,
+   "new_median_s": 2.7653624783852138e-05,
+   "speed_ratio": 0.9253703328893125
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 2,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 2097152,
+   "old_median_s": 0.0001927914927364327,
+   "new_median_s": 0.00033308350248262286,
+   "speed_ratio": 0.5788082907122989
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 2,
+    "bytes_moved": 2097152,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 2097152,
+   "old_median_s": 4.0735687434789725e-05,
+   "new_median_s": 4.500912473304197e-05,
+   "speed_ratio": 0.9050539790853777
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 4,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00021968800137983635,
+   "new_median_s": 0.0002711669949349016,
+   "speed_ratio": 0.8101575983927407
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 4,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 5.592187562797335e-05,
+   "new_median_s": 5.618618706648704e-05,
+   "speed_ratio": 0.9952957932845502
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 4,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00024024999584071338,
+   "new_median_s": 0.00033349999284837395,
+   "speed_ratio": 0.7203898080739787
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 4,
+    "bytes_moved": 4194304,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 5.3755218687001616e-05,
+   "new_median_s": 5.962890554656042e-05,
+   "speed_ratio": 0.9014959807542935
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 8,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 8388608,
+   "old_median_s": 0.0003086874930886552,
+   "new_median_s": 0.00036402100522536784,
+   "speed_ratio": 0.8479936285477391
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 8,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 8388608,
+   "old_median_s": 0.00011101562449766789,
+   "new_median_s": 0.0001147604052675888,
+   "speed_ratio": 0.9673687038557494
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 8,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 8388608,
+   "old_median_s": 0.0003100620015175082,
+   "new_median_s": 0.0004002705099992454,
+   "speed_ratio": 0.7746311401209465
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 8,
+    "bytes_moved": 8388608,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 8388608,
+   "old_median_s": 0.00010576821887298138,
+   "new_median_s": 0.00012923043686896563,
+   "speed_ratio": 0.8184466557226454
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 16,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004424380022101104,
+   "new_median_s": 0.0007258335099322721,
+   "speed_ratio": 0.6095585229337159
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 16,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0002185755001846701,
+   "new_median_s": 0.0002485078121026163,
+   "speed_ratio": 0.8795518271047903
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 16,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004241880014888011,
+   "new_median_s": 0.00045035401126369834,
+   "speed_ratio": 0.9418990191705517
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 16,
+    "bytes_moved": 16777216,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00021550912470047479,
+   "new_median_s": 0.0002319335617357865,
+   "speed_ratio": 0.9291847332814125
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 32,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006499584997072816,
+   "new_median_s": 0.0010173329937970266,
+   "speed_ratio": 0.6388847149067871
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 32,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0004155455626460025,
+   "new_median_s": 0.00046066274990153033,
+   "speed_ratio": 0.9020602658557222
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 32,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007077914924593642,
+   "new_median_s": 0.0007092495070537552,
+   "speed_ratio": 0.9979442853609478
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 32,
+    "bytes_moved": 33554432,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00040466271866534953,
+   "new_median_s": 0.0004885442504019011,
+   "speed_ratio": 0.8283031032141993
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 64,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.001052104496920947,
+   "new_median_s": 0.0012508334912126884,
+   "speed_ratio": 0.8411227428048215
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 64,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0007779192810630775,
+   "new_median_s": 0.0007919895933810039,
+   "speed_ratio": 0.9822342207075471
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 64,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0010324370014132,
+   "new_median_s": 0.0010564584954408929,
+   "speed_ratio": 0.9772622453874367
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 64,
+    "bytes_moved": 67108864,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0008787851875240449,
+   "new_median_s": 0.0008645299685667851,
+   "speed_ratio": 1.0164889818462766
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 128,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 134217728,
+   "old_median_s": 0.00199304200214101,
+   "new_median_s": 0.0019395415001781657,
+   "speed_ratio": 1.0275840975601345
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 128,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 134217728,
+   "old_median_s": 0.0016216354065363703,
+   "new_median_s": 0.001602182281203568,
+   "speed_ratio": 1.0121416430333938
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 128,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 134217728,
+   "old_median_s": 0.0018635415035532787,
+   "new_median_s": 0.0017705204954836518,
+   "speed_ratio": 1.052538792014501
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 128,
+    "bytes_moved": 134217728,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 134217728,
+   "old_median_s": 0.0015870807187639002,
+   "new_median_s": 0.0014201979065546766,
+   "speed_ratio": 1.117506730181058
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.0033244160003960133,
+   "new_median_s": 0.0032694590045139194,
+   "speed_ratio": 1.01680920170775
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003547070312379219,
+   "new_median_s": 0.002999239562996081,
+   "speed_ratio": 1.182656549394102
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.003721875007613562,
+   "new_median_s": 0.003132417012238875,
+   "speed_ratio": 1.188179924024029
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0030377265629795147,
+   "new_median_s": 0.0029980468752910383,
+   "speed_ratio": 1.013235179214676
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 512,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 536870912,
+   "old_median_s": 0.007147333002649248,
+   "new_median_s": 0.006328499992378056,
+   "speed_ratio": 1.12938816643081
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 512,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 536870912,
+   "old_median_s": 0.006385427062923554,
+   "new_median_s": 0.006031973938661395,
+   "speed_ratio": 1.058596593396522
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 512,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 536870912,
+   "old_median_s": 0.0071206670108949766,
+   "new_median_s": 0.005950749997282401,
+   "speed_ratio": 1.196599926756603
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 512,
+    "bytes_moved": 536870912,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 536870912,
+   "old_median_s": 0.00619970831212413,
+   "new_median_s": 0.005703385373635683,
+   "speed_ratio": 1.0870225148703323
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "single",
+    "size_mib": 1024,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1073741824,
+   "old_median_s": 0.014074624996283092,
+   "new_median_s": 0.013027292006881908,
+   "speed_ratio": 1.0803952954188722
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 1024,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1073741824,
+   "old_median_s": 0.012889755187643459,
+   "new_median_s": 0.011821880187198985,
+   "speed_ratio": 1.0903303859906137
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "single",
+    "size_mib": 1024,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1073741824,
+   "old_median_s": 0.0124400409986265,
+   "new_median_s": 0.01147408300312236,
+   "speed_ratio": 1.0841860735399318
+  },
+  {
+   "file": "bandwidth.sweep",
+   "id": {
+    "kind": "read",
+    "impl": "mlx_sum",
+    "mode": "batched",
+    "size_mib": 1024,
+    "bytes_moved": 1073741824,
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1073741824,
+   "old_median_s": 0.01204094274999079,
+   "new_median_s": 0.011534320312421187,
+   "speed_ratio": 1.0439230421773555
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 256
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.01866796356262057,
+   "new_median_s": 0.017595828125195112,
+   "speed_ratio": 1.0609312292548647
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 1024
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.008440864562544448,
+   "new_median_s": 0.008322921876242617,
+   "speed_ratio": 1.0141708270311287
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 4096
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.005940987000030873,
+   "new_median_s": 0.005834408813825576,
+   "speed_ratio": 1.0182671783219481
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 16384
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003075315124988265,
+   "new_median_s": 0.0031508568117715186,
+   "speed_ratio": 0.9760250334128063
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 65536
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003260007812968979,
+   "new_median_s": 0.003427812498557614,
+   "speed_ratio": 0.9510461305397406
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 262144
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.00319676043727668,
+   "new_median_s": 0.0031616588130418677,
+   "speed_ratio": 1.0111022808944525
+  },
+  {
+   "file": "bandwidth.thread_sweep",
+   "id": {
+    "kind": "read",
+    "impl": "metal_read_sum_float4",
+    "mode": "batched",
+    "size_mib": 256,
+    "bytes_moved": 268435456,
+    "n_threads": 1048576
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003060007812564436,
+   "new_median_s": 0.0030000416245457018,
+   "speed_ratio": 1.0199884520028335
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 49152
+   },
+   "mode": "single",
+   "bytes": 49152,
+   "old_median_s": 0.00026881300436798483,
+   "new_median_s": 0.00020029148436151445,
+   "speed_ratio": 1.3421090029109428
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 49152
+   },
+   "mode": "batched",
+   "bytes": 49152,
+   "old_median_s": 2.683203138076351e-05,
+   "new_median_s": 1.8660156456462573e-05,
+   "speed_ratio": 1.4379317474302726
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 49152
+   },
+   "mode": "single",
+   "bytes": 49152,
+   "old_median_s": 0.000263312496826984,
+   "new_median_s": 0.0001994374906644225,
+   "speed_ratio": 1.3202758215106047
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 49152
+   },
+   "mode": "batched",
+   "bytes": 49152,
+   "old_median_s": 2.108071885231766e-05,
+   "new_median_s": 1.5399719814013224e-05,
+   "speed_ratio": 1.3689027532263878
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 196608
+   },
+   "mode": "single",
+   "bytes": 196608,
+   "old_median_s": 0.000252188001468312,
+   "new_median_s": 0.00018602049385663122,
+   "speed_ratio": 1.3557000964779562
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 196608
+   },
+   "mode": "batched",
+   "bytes": 196608,
+   "old_median_s": 2.0160156509518856e-05,
+   "new_median_s": 1.9973969756392762e-05,
+   "speed_ratio": 1.0093214696626094
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 196608
+   },
+   "mode": "single",
+   "bytes": 196608,
+   "old_median_s": 0.00017787500109989196,
+   "new_median_s": 0.0001862499921116978,
+   "speed_ratio": 0.9550336034012652
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 196608
+   },
+   "mode": "batched",
+   "bytes": 196608,
+   "old_median_s": 1.444140616513323e-05,
+   "new_median_s": 1.617968882783316e-05,
+   "speed_ratio": 0.8925639002581036
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 786432
+   },
+   "mode": "single",
+   "bytes": 786432,
+   "old_median_s": 0.00018339549569645897,
+   "new_median_s": 0.00022270801127888262,
+   "speed_ratio": 0.8234795625147262
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 786432
+   },
+   "mode": "batched",
+   "bytes": 786432,
+   "old_median_s": 1.991537510548369e-05,
+   "new_median_s": 2.428253174002748e-05,
+   "speed_ratio": 0.8201523349665826
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 786432
+   },
+   "mode": "single",
+   "bytes": 786432,
+   "old_median_s": 0.00017000050866045058,
+   "new_median_s": 0.0003575409937184304,
+   "speed_ratio": 0.47547137712082566
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 786432
+   },
+   "mode": "batched",
+   "bytes": 786432,
+   "old_median_s": 1.6417968708992703e-05,
+   "new_median_s": 2.1084657419123687e-05,
+   "speed_ratio": 0.7786689810810813
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 3145728
+   },
+   "mode": "single",
+   "bytes": 3145728,
+   "old_median_s": 0.00019837550644297153,
+   "new_median_s": 0.0002622290048748255,
+   "speed_ratio": 0.7564971942660031
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 3145728
+   },
+   "mode": "batched",
+   "bytes": 3145728,
+   "old_median_s": 3.502081244732835e-05,
+   "new_median_s": 3.880599979311228e-05,
+   "speed_ratio": 0.9024587082934592
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 3145728
+   },
+   "mode": "single",
+   "bytes": 3145728,
+   "old_median_s": 0.00020454150217119604,
+   "new_median_s": 0.0002530415076762438,
+   "speed_ratio": 0.8083318189555624
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 3145728
+   },
+   "mode": "batched",
+   "bytes": 3145728,
+   "old_median_s": 3.1914062219584594e-05,
+   "new_median_s": 3.676171854749555e-05,
+   "speed_ratio": 0.8681330329634112
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 12582912
+   },
+   "mode": "single",
+   "bytes": 12582912,
+   "old_median_s": 0.0003656670014606789,
+   "new_median_s": 0.0004019999905722216,
+   "speed_ratio": 0.9096194279511673
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 12582912
+   },
+   "mode": "batched",
+   "bytes": 12582912,
+   "old_median_s": 0.00014094665630182135,
+   "new_median_s": 0.0001580064999870956,
+   "speed_ratio": 0.892030747553629
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 12582912
+   },
+   "mode": "single",
+   "bytes": 12582912,
+   "old_median_s": 0.00036945799365639687,
+   "new_median_s": 0.0003556045121513307,
+   "speed_ratio": 1.038957552650993
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 12582912
+   },
+   "mode": "batched",
+   "bytes": 12582912,
+   "old_median_s": 0.00014442837482420146,
+   "new_median_s": 0.00018952734444610542,
+   "speed_ratio": 0.7620450507882864
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 50331648
+   },
+   "mode": "single",
+   "bytes": 50331648,
+   "old_median_s": 0.0008638959989184514,
+   "new_median_s": 0.0009563755011186004,
+   "speed_ratio": 0.9033021003863203
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 50331648
+   },
+   "mode": "batched",
+   "bytes": 50331648,
+   "old_median_s": 0.0005799726563964214,
+   "new_median_s": 0.0007823424693924608,
+   "speed_ratio": 0.7413283556583697
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 50331648
+   },
+   "mode": "single",
+   "bytes": 50331648,
+   "old_median_s": 0.0008570835052523762,
+   "new_median_s": 0.0008512289932696149,
+   "speed_ratio": 1.006877716841239
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 50331648
+   },
+   "mode": "batched",
+   "bytes": 50331648,
+   "old_median_s": 0.0005753099057983491,
+   "new_median_s": 0.0005128645943841548,
+   "speed_ratio": 1.1217578910651422
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 201326592
+   },
+   "mode": "single",
+   "bytes": 201326592,
+   "old_median_s": 0.003011979002621956,
+   "new_median_s": 0.002707270992686972,
+   "speed_ratio": 1.1125517211827254
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 8,
+    "bytes_moved": 201326592
+   },
+   "mode": "batched",
+   "bytes": 201326592,
+   "old_median_s": 0.0024511171868653037,
+   "new_median_s": 0.002316690124644083,
+   "speed_ratio": 1.058025482472272
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 201326592
+   },
+   "mode": "single",
+   "bytes": 201326592,
+   "old_median_s": 0.0025681039987830445,
+   "new_median_s": 0.002493208507075906,
+   "speed_ratio": 1.0300398027259172
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 8,
+    "bytes_moved": 201326592
+   },
+   "mode": "batched",
+   "bytes": 201326592,
+   "old_median_s": 0.002273862000038207,
+   "new_median_s": 0.0023148801883507986,
+   "speed_ratio": 0.9822806430678322
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 805306368
+   },
+   "mode": "single",
+   "bytes": 805306368,
+   "old_median_s": 0.0094043330027489,
+   "new_median_s": 0.009546416506054811,
+   "speed_ratio": 0.9851165614641059
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float32",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 2,
+    "bytes_moved": 805306368
+   },
+   "mode": "batched",
+   "bytes": 805306368,
+   "old_median_s": 0.009079229501367081,
+   "new_median_s": 0.009133041494351346,
+   "speed_ratio": 0.9941079876821377
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 805306368
+   },
+   "mode": "single",
+   "bytes": 805306368,
+   "old_median_s": 0.009330312503152527,
+   "new_median_s": 0.00980681249347981,
+   "speed_ratio": 0.9514113285387998
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float32",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 2,
+    "bytes_moved": 805306368
+   },
+   "mode": "batched",
+   "bytes": 805306368,
+   "old_median_s": 0.00897359375085216,
+   "new_median_s": 0.00941372925444739,
+   "speed_ratio": 0.9532453619921889
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 24576
+   },
+   "mode": "single",
+   "bytes": 24576,
+   "old_median_s": 0.0002206249992013909,
+   "new_median_s": 0.00022266700398176908,
+   "speed_ratio": 0.9908293337411349
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 24576
+   },
+   "mode": "batched",
+   "bytes": 24576,
+   "old_median_s": 1.983331230803742e-05,
+   "new_median_s": 1.9449218598310836e-05,
+   "speed_ratio": 1.019748541967642
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 24576
+   },
+   "mode": "single",
+   "bytes": 24576,
+   "old_median_s": 0.00017870850570034236,
+   "new_median_s": 0.00020891700114589185,
+   "speed_ratio": 0.8554043219084206
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 24576
+   },
+   "mode": "batched",
+   "bytes": 24576,
+   "old_median_s": 1.4026031294633867e-05,
+   "new_median_s": 1.5549468116660137e-05,
+   "speed_ratio": 0.9020264352068726
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 98304
+   },
+   "mode": "single",
+   "bytes": 98304,
+   "old_median_s": 0.00017083350394386798,
+   "new_median_s": 0.00018835399532690644,
+   "speed_ratio": 0.9069810472953868
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 98304
+   },
+   "mode": "batched",
+   "bytes": 98304,
+   "old_median_s": 1.7420562471670564e-05,
+   "new_median_s": 1.930599955812795e-05,
+   "speed_ratio": 0.902339317848808
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 98304
+   },
+   "mode": "single",
+   "bytes": 98304,
+   "old_median_s": 0.0001559375086799264,
+   "new_median_s": 0.0001955834886757657,
+   "speed_ratio": 0.7972938295340278
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 98304
+   },
+   "mode": "batched",
+   "bytes": 98304,
+   "old_median_s": 1.386978101436398e-05,
+   "new_median_s": 1.5684874597354792e-05,
+   "speed_ratio": 0.8842774564932179
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 393216
+   },
+   "mode": "single",
+   "bytes": 393216,
+   "old_median_s": 0.00016677049279678613,
+   "new_median_s": 0.00020606251200661063,
+   "speed_ratio": 0.8093199057547935
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 393216
+   },
+   "mode": "batched",
+   "bytes": 393216,
+   "old_median_s": 1.9127593986922875e-05,
+   "new_median_s": 2.1751281565229874e-05,
+   "speed_ratio": 0.8793777934215588
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 393216
+   },
+   "mode": "single",
+   "bytes": 393216,
+   "old_median_s": 0.00016531300207134336,
+   "new_median_s": 0.00020197901176288724,
+   "speed_ratio": 0.818466238786296
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 393216
+   },
+   "mode": "batched",
+   "bytes": 393216,
+   "old_median_s": 1.526303185528377e-05,
+   "new_median_s": 1.7559875232109334e-05,
+   "speed_ratio": 0.8691993339095234
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 1572864
+   },
+   "mode": "single",
+   "bytes": 1572864,
+   "old_median_s": 0.00017977099923882633,
+   "new_median_s": 0.0002295414888067171,
+   "speed_ratio": 0.7831743192630441
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 1572864
+   },
+   "mode": "batched",
+   "bytes": 1572864,
+   "old_median_s": 2.4261687485704897e-05,
+   "new_median_s": 2.601040523586562e-05,
+   "speed_ratio": 0.9327685311204063
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 1572864
+   },
+   "mode": "single",
+   "bytes": 1572864,
+   "old_median_s": 0.00017939599638339132,
+   "new_median_s": 0.00021058350102975965,
+   "speed_ratio": 0.8518995814303566
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 1572864
+   },
+   "mode": "batched",
+   "bytes": 1572864,
+   "old_median_s": 2.086068707285449e-05,
+   "new_median_s": 2.095443687721854e-05,
+   "speed_ratio": 0.9955260165227358
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 6291456
+   },
+   "mode": "single",
+   "bytes": 6291456,
+   "old_median_s": 0.0002519374975236133,
+   "new_median_s": 0.00026558348326943815,
+   "speed_ratio": 0.9486188464062698
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 6291456
+   },
+   "mode": "batched",
+   "bytes": 6291456,
+   "old_median_s": 6.509374998131534e-05,
+   "new_median_s": 6.615884285565699e-05,
+   "speed_ratio": 0.9839009748603762
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 6291456
+   },
+   "mode": "single",
+   "bytes": 6291456,
+   "old_median_s": 0.00026725049974629655,
+   "new_median_s": 0.00028912500420119613,
+   "speed_ratio": 0.9243423981425087
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 6291456
+   },
+   "mode": "batched",
+   "bytes": 6291456,
+   "old_median_s": 5.9536437220231164e-05,
+   "new_median_s": 6.127081269369228e-05,
+   "speed_ratio": 0.9716932843353706
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 25165824
+   },
+   "mode": "single",
+   "bytes": 25165824,
+   "old_median_s": 0.0005190419979044236,
+   "new_median_s": 0.0005630625237245113,
+   "speed_ratio": 0.9218194712571113
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 25165824
+   },
+   "mode": "batched",
+   "bytes": 25165824,
+   "old_median_s": 0.0002720117499848129,
+   "new_median_s": 0.0002395481878920691,
+   "speed_ratio": 1.1355199652245778
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 25165824
+   },
+   "mode": "single",
+   "bytes": 25165824,
+   "old_median_s": 0.0006338749954011291,
+   "new_median_s": 0.0005148545023985207,
+   "speed_ratio": 1.231173064328145
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 25165824
+   },
+   "mode": "batched",
+   "bytes": 25165824,
+   "old_median_s": 0.0002792968753055902,
+   "new_median_s": 0.00027685546865541255,
+   "speed_ratio": 1.0088183436001272
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 100663296
+   },
+   "mode": "single",
+   "bytes": 100663296,
+   "old_median_s": 0.0014764795050723478,
+   "new_median_s": 0.001433041485142894,
+   "speed_ratio": 1.0303117672306064
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 100663296
+   },
+   "mode": "batched",
+   "bytes": 100663296,
+   "old_median_s": 0.0011517070311128919,
+   "new_median_s": 0.001134144499701506,
+   "speed_ratio": 1.0154852678966464
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 100663296
+   },
+   "mode": "single",
+   "bytes": 100663296,
+   "old_median_s": 0.0013695835077669472,
+   "new_median_s": 0.0015735835040686652,
+   "speed_ratio": 0.8703595991097678
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "bytes_moved": 100663296
+   },
+   "mode": "batched",
+   "bytes": 100663296,
+   "old_median_s": 0.0011605885310927988,
+   "new_median_s": 0.0011712512805388542,
+   "speed_ratio": 0.9908962751006344
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 402653184
+   },
+   "mode": "single",
+   "bytes": 402653184,
+   "old_median_s": 0.005033625508076511,
+   "new_median_s": 0.004882687499048188,
+   "speed_ratio": 1.0309128956251545
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "metal_vector_add",
+    "dtype": "float16",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 4,
+    "bytes_moved": 402653184
+   },
+   "mode": "batched",
+   "bytes": 402653184,
+   "old_median_s": 0.004554322875264916,
+   "new_median_s": 0.0045028906206425745,
+   "speed_ratio": 1.0114220528445796
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "bytes_moved": 402653184
+   },
+   "mode": "single",
+   "bytes": 402653184,
+   "old_median_s": 0.004935249999107327,
+   "new_median_s": 0.00477410398889333,
+   "speed_ratio": 1.033754189391118
+  },
+  {
+   "file": "vector_add",
+   "id": {
+    "impl": "mlx_add",
+    "dtype": "float16",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 4,
+    "bytes_moved": 402653184
+   },
+   "mode": "batched",
+   "bytes": 402653184,
+   "old_median_s": 0.0045624218746525,
+   "new_median_s": 0.004506197874434292,
+   "speed_ratio": 1.0124770375791068
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.0002896879959735088,
+   "new_median_s": 0.0002452915068715811,
+   "speed_ratio": 1.1809948076399193
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 6.357290612868383e-05,
+   "new_median_s": 4.152343808527803e-05,
+   "speed_ratio": 1.5310125813311048
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.0002419794982415624,
+   "new_median_s": 0.0002119584969477728,
+   "speed_ratio": 1.1416362246670717
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 3.2778656077425694e-05,
+   "new_median_s": 3.406509404157987e-05,
+   "speed_ratio": 0.9622358898353855
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00022312450892059132,
+   "new_median_s": 0.00022108301345724612,
+   "speed_ratio": 1.0092340674727596
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 2.8550749902933603e-05,
+   "new_median_s": 2.9363281100813765e-05,
+   "speed_ratio": 0.9723283241034789
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00020260449673514813,
+   "new_median_s": 0.00023093698837328702,
+   "speed_ratio": 0.8773150553416666
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 2.638540627231123e-05,
+   "new_median_s": 2.897918693633983e-05,
+   "speed_ratio": 0.9104950504744491
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.0002079170008073561,
+   "new_median_s": 0.00019516650354489684,
+   "speed_ratio": 1.0653313813121936
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 1.974609403987415e-05,
+   "new_median_s": 1.9589843759604264e-05,
+   "speed_ratio": 1.0079760860876332
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00030139599402900785,
+   "new_median_s": 0.0002783959935186431,
+   "speed_ratio": 1.0826161332987163
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 6.916665597600513e-05,
+   "new_median_s": 6.837240653112531e-05,
+   "speed_ratio": 1.0116165202480953
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00021202149946475402,
+   "new_median_s": 0.0002135004906449467,
+   "speed_ratio": 0.9930726567619357
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 3.173306231474271e-05,
+   "new_median_s": 3.4048219276883174e-05,
+   "speed_ratio": 0.9320035816465643
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00020835400209762156,
+   "new_median_s": 0.0002248124947072938,
+   "speed_ratio": 0.9267901340132307
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 3.0359374704858055e-05,
+   "new_median_s": 3.299346826679539e-05,
+   "speed_ratio": 0.92016318076544
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00020758350729011,
+   "new_median_s": 0.00024085350742097944,
+   "speed_ratio": 0.8618662419031416
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 2.7214843612455297e-05,
+   "new_median_s": 3.481249950709753e-05,
+   "speed_ratio": 0.7817549442810554
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00018995849677594379,
+   "new_median_s": 0.0002206459903391078,
+   "speed_ratio": 0.860919776896916
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 2.024478135354002e-05,
+   "new_median_s": 3.299218769825529e-05,
+   "speed_ratio": 0.6136234898606198
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.000400041499233339,
+   "new_median_s": 0.0004265005118213594,
+   "speed_ratio": 0.9379625302792067
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 0.00018373696912021842,
+   "new_median_s": 0.00018392315632809186,
+   "speed_ratio": 0.998987690231124
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00027293749735690653,
+   "new_median_s": 0.00027349949232302606,
+   "speed_ratio": 0.9979451699842434
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 5.47538752471155e-05,
+   "new_median_s": 5.673440591635881e-05,
+   "speed_ratio": 0.9650911887195378
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00018575000285636634,
+   "new_median_s": 0.00029706250643357635,
+   "speed_ratio": 0.6252892870474057
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 4.1622406115493504e-05,
+   "new_median_s": 4.4654906560026575e-05,
+   "speed_ratio": 0.9320903193368755
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00020297949959058315,
+   "new_median_s": 0.00023968798632267863,
+   "speed_ratio": 0.8468488667484699
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.9315125175344292e-05,
+   "new_median_s": 3.1589843274559826e-05,
+   "speed_ratio": 0.9279921055813712
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.0001884795055957511,
+   "new_median_s": 0.00022516699391417205,
+   "speed_ratio": 0.8370654256173741
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.8856781227659667e-05,
+   "new_median_s": 3.130599907308351e-05,
+   "speed_ratio": 0.9217652233456541
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0009046039995155297,
+   "new_median_s": 0.0009314789931522682,
+   "speed_ratio": 0.9711480410891614
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 0.0006199504996402538,
+   "new_median_s": 0.0006182799370435532,
+   "speed_ratio": 1.0027019518127804
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0003515834978315979,
+   "new_median_s": 0.00032560400723014027,
+   "speed_ratio": 1.0797886083235304
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 0.00012199478123875451,
+   "new_median_s": 0.0001256250307051232,
+   "speed_ratio": 0.9711024988730956
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00025110450224019587,
+   "new_median_s": 0.0003182085056323558,
+   "speed_ratio": 0.789119391202921
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 7.906771861598827e-05,
+   "new_median_s": 8.27109379315516e-05,
+   "speed_ratio": 0.9559523878380111
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00025745849416125566,
+   "new_median_s": 0.00028856298013124615,
+   "speed_ratio": 0.8922090215597186
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 6.492968759630457e-05,
+   "new_median_s": 6.596615639864467e-05,
+   "speed_ratio": 0.9842878703425354
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0002077704994007945,
+   "new_median_s": 0.0002715205046115443,
+   "speed_ratio": 0.765211083037891
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 5.2795531701121945e-05,
+   "new_median_s": 6.04492188358563e-05,
+   "speed_ratio": 0.8733865005680691
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.002631146002386231,
+   "new_median_s": 0.0026299585006199777,
+   "speed_ratio": 1.0004515287089029
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.002360359374961263,
+   "new_median_s": 0.0023580690303788288,
+   "speed_ratio": 1.0009712797008603
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0005817085038870573,
+   "new_median_s": 0.0006039375002728775,
+   "speed_ratio": 0.9631932172190393
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0003810872494796058,
+   "new_median_s": 0.0003903802189597627,
+   "speed_ratio": 0.9761950810291575
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004350205053924583,
+   "new_median_s": 0.0004784580087289214,
+   "speed_ratio": 0.9092135515677544
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0002208919058830361,
+   "new_median_s": 0.0002192409056078759,
+   "speed_ratio": 1.0075305302657027
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00041222899744752795,
+   "new_median_s": 0.0005536254902835935,
+   "speed_ratio": 0.7445990198832146
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00021921093730270513,
+   "new_median_s": 0.00021982159432809567,
+   "speed_ratio": 0.9972220334983145
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004246465032338165,
+   "new_median_s": 0.0004333125107223168,
+   "speed_ratio": 0.9800005601637156
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.000207350250093441,
+   "new_median_s": 0.00020785028118552873,
+   "speed_ratio": 0.9975942727176712
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.00971339549869299,
+   "new_median_s": 0.00965916650602594,
+   "speed_ratio": 1.0056142517714357
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.009311305968822126,
+   "new_median_s": 0.00932097528129816,
+   "speed_ratio": 0.998962628675195
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0016266875027213246,
+   "new_median_s": 0.0017337709869025275,
+   "speed_ratio": 0.9382366615947858
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.001411545562405081,
+   "new_median_s": 0.0015302317815439892,
+   "speed_ratio": 0.922439057552997
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.000986041995929554,
+   "new_median_s": 0.0010636244987836108,
+   "speed_ratio": 0.9270583716877695
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0007700208439018752,
+   "new_median_s": 0.0007522773439632147,
+   "speed_ratio": 1.0235863808488272
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0010091664953506552,
+   "new_median_s": 0.001061582996044308,
+   "speed_ratio": 0.9506242084801959
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0008138828125083819,
+   "new_median_s": 0.0007577447804578696,
+   "speed_ratio": 1.0740856730370227
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0009723335024318658,
+   "new_median_s": 0.001041937488480471,
+   "speed_ratio": 0.933197541293851
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0007720820312897558,
+   "new_median_s": 0.0007812421872586128,
+   "speed_ratio": 0.9882748831050713
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.037466416506504174,
+   "new_median_s": 0.03738956249435432,
+   "speed_ratio": 1.0020554937534092
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_serial",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.037115291686859564,
+   "new_median_s": 0.03708385937534331,
+   "speed_ratio": 1.0008476008712608
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.005800083497888409,
+   "new_median_s": 0.0057971464993897825,
+   "speed_ratio": 1.0005066283039312
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_tree",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.005511266906523815,
+   "new_median_s": 0.00550670315624302,
+   "speed_ratio": 1.0008287627190546
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.003213375501218252,
+   "new_median_s": 0.0032055625051725656,
+   "speed_ratio": 1.0024373245048503
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0030163801875460194,
+   "new_median_s": 0.0028797890936402837,
+   "speed_ratio": 1.0474309365944134
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.0034205624979222193,
+   "new_median_s": 0.003253061993746087,
+   "speed_ratio": 1.0514901051680376
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "metal_simd_vec",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0030762552191845316,
+   "new_median_s": 0.003006854157320049,
+   "speed_ratio": 1.0230809537920318
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.003488604001177009,
+   "new_median_s": 0.0030674169975100085,
+   "speed_ratio": 1.1373099920907075
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "sum",
+    "impl": "mlx_sum",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.003172742186961841,
+   "new_median_s": 0.0027606940011537517,
+   "speed_ratio": 1.1492552907478648
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00042995849798899144,
+   "new_median_s": 0.0003310420142952353,
+   "speed_ratio": 1.2988034129273358
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 9.970312521545566e-05,
+   "new_median_s": 3.870309410558548e-05,
+   "speed_ratio": 2.576102183031069
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00032962449768092483,
+   "new_median_s": 0.00022043749049771577,
+   "speed_ratio": 1.4953195889532251
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 3.506771918182494e-05,
+   "new_median_s": 2.907290581788402e-05,
+   "speed_ratio": 1.2061993184132715
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00015404200530610979,
+   "new_median_s": 0.000209395497222431,
+   "speed_ratio": 0.7356509922583397
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 2.6628937575878808e-05,
+   "new_median_s": 2.9095062927808613e-05,
+   "speed_ratio": 0.915239043886971
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.00017395800387021154,
+   "new_median_s": 0.00020947899611201137,
+   "speed_ratio": 0.8304317239385363
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 2.5759125037438935e-05,
+   "new_median_s": 2.7834626052936073e-05,
+   "speed_ratio": 0.925434564432447
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 16384,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 65536,
+   "old_median_s": 0.0001736249978421256,
+   "new_median_s": 0.00020950000907760113,
+   "speed_ratio": 0.8287589036705625
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 65536,
+   "old_median_s": 1.818490591176669e-05,
+   "new_median_s": 2.0033843611599877e-05,
+   "speed_ratio": 0.9077092875596461
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00026022950623882934,
+   "new_median_s": 0.0002959374978672713,
+   "speed_ratio": 0.8793394149582995
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 6.555209347425262e-05,
+   "new_median_s": 7.436068699462339e-05,
+   "speed_ratio": 0.8815423326978181
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00019689599866978824,
+   "new_median_s": 0.00027331199089530855,
+   "speed_ratio": 0.7204074655663708
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 3.027474986083689e-05,
+   "new_median_s": 3.3882812203955837e-05,
+   "speed_ratio": 0.8935134922862836
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00018595849542180076,
+   "new_median_s": 0.0002560829889262095,
+   "speed_ratio": 0.7261649678549512
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 2.823175009325496e-05,
+   "new_median_s": 3.428650143177947e-05,
+   "speed_ratio": 0.8234071402539636
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00018637499306350946,
+   "new_median_s": 0.00024187550297938287,
+   "speed_ratio": 0.770541004639878
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 2.648828149176552e-05,
+   "new_median_s": 3.160806227242574e-05,
+   "speed_ratio": 0.8380229469135595
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 65536,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 262144,
+   "old_median_s": 0.00017420849326299503,
+   "new_median_s": 0.0002064789878204465,
+   "speed_ratio": 0.8437105155440137
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 262144,
+   "old_median_s": 2.0130187294853386e-05,
+   "new_median_s": 2.315234360139584e-05,
+   "speed_ratio": 0.8694665059151829
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.0003878754941979423,
+   "new_median_s": 0.0004383544874144718,
+   "speed_ratio": 0.8848443561870037
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 0.00018288149976797285,
+   "new_median_s": 0.0001859713438534527,
+   "speed_ratio": 0.9833853752870944
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00026808350230567157,
+   "new_median_s": 0.0002805620024446398,
+   "speed_ratio": 0.9555231997553536
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 5.2854187288176036e-05,
+   "new_median_s": 0.00014348437525768531,
+   "speed_ratio": 0.3683619710735372
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.00021304150141077116,
+   "new_median_s": 0.0007471455028280616,
+   "speed_ratio": 0.28514057918354063
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 4.251690643286565e-05,
+   "new_median_s": 4.573956357489806e-05,
+   "speed_ratio": 0.9295433342568882
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.0002011044998653233,
+   "new_median_s": 0.0002488959871698171,
+   "speed_ratio": 0.8079861075787994
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.930206255769008e-05,
+   "new_median_s": 9.08724068722222e-05,
+   "speed_ratio": 0.32245280571133533
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 262144,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 1048576,
+   "old_median_s": 0.0001935205000336282,
+   "new_median_s": 0.00023856249754317105,
+   "speed_ratio": 0.811194140011919
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 262144,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 1048576,
+   "old_median_s": 2.9738281227764674e-05,
+   "new_median_s": 3.421615656407084e-05,
+   "speed_ratio": 0.8691297975586122
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0008874369959812611,
+   "new_median_s": 0.00086908349476289,
+   "speed_ratio": 1.0211182254972848
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 0.0006182773122418439,
+   "new_median_s": 0.0006150676872493932,
+   "speed_ratio": 1.0052183280945943
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00033093749516410753,
+   "new_median_s": 0.00032550000469200313,
+   "speed_ratio": 1.0167050396120563
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 0.0001199817502310907,
+   "new_median_s": 0.00012048437474732054,
+   "speed_ratio": 0.9958283012441742
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00023781249183230102,
+   "new_median_s": 0.0002932085044449195,
+   "speed_ratio": 0.8110695570802419
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 7.945571860545897e-05,
+   "new_median_s": 8.11132813396398e-05,
+   "speed_ratio": 0.9795648418260847
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.00022797900601290166,
+   "new_median_s": 0.00029387499671429396,
+   "speed_ratio": 0.7757686382368333
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 6.148306238173973e-05,
+   "new_median_s": 6.376693818310741e-05,
+   "speed_ratio": 0.9641840134332699
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 1048576,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 4194304,
+   "old_median_s": 0.0002216039938502945,
+   "new_median_s": 0.00027358299121260643,
+   "speed_ratio": 0.8100064732389811
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 1048576,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 4194304,
+   "old_median_s": 5.650653156408225e-05,
+   "new_median_s": 6.221221792657161e-05,
+   "speed_ratio": 0.9082867232088765
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0026460410008439794,
+   "new_median_s": 0.0026408535049995407,
+   "speed_ratio": 1.001964325485915
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0023588711255797534,
+   "new_median_s": 0.002371720031987934,
+   "speed_ratio": 0.9945824522983808
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0005787710033473559,
+   "new_median_s": 0.0006066670030122623,
+   "speed_ratio": 0.9540176084632996
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0003823229067165812,
+   "new_median_s": 0.0003782460935326526,
+   "speed_ratio": 1.0107782030102492
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00044433350558392704,
+   "new_median_s": 0.00045441699330694973,
+   "speed_ratio": 0.9778100558043799
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00023744793770674733,
+   "new_median_s": 0.00022407159303838853,
+   "speed_ratio": 1.059696744629593
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.000444041499576997,
+   "new_median_s": 0.0004536454944172874,
+   "speed_ratio": 0.9788292952129353
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0002271132811983989,
+   "new_median_s": 0.00022780731251259567,
+   "speed_ratio": 0.9969534282875209
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 4194304,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004002915011369623,
+   "new_median_s": 0.0004284579918021336,
+   "speed_ratio": 0.9342607882123976
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 4194304,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00022096615612099413,
+   "new_median_s": 0.00028765493698301725,
+   "speed_ratio": 0.7681639621364804
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.009686999990663026,
+   "new_median_s": 0.010342979512643069,
+   "speed_ratio": 0.9365773159293039
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.009309808594025526,
+   "new_median_s": 0.009310480469139293,
+   "speed_ratio": 0.9999278366872694
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0016025625009206124,
+   "new_median_s": 0.0016498334880452603,
+   "speed_ratio": 0.9713480254418553
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.001403164062594442,
+   "new_median_s": 0.001403746124196914,
+   "speed_ratio": 0.9995853512309392
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.00103983349254122,
+   "new_median_s": 0.0012081044988008216,
+   "speed_ratio": 0.8607148583366511
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0007836536565264396,
+   "new_median_s": 0.0009694270938780392,
+   "speed_ratio": 0.8083678096839212
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0009865209940471686,
+   "new_median_s": 0.001051833518431522,
+   "speed_ratio": 0.9379060248224963
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0008401823124586372,
+   "new_median_s": 0.0007776783759254613,
+   "speed_ratio": 1.0803724759079154
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 16777216,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 67108864,
+   "old_median_s": 0.0010021044945460744,
+   "new_median_s": 0.0009960000024875626,
+   "speed_ratio": 1.0061290080755678
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 16777216,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 67108864,
+   "old_median_s": 0.0008147447811097663,
+   "new_median_s": 0.0010093684686580673,
+   "speed_ratio": 0.8071827151416283
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.03736499999649823,
+   "new_median_s": 0.039955771004315466,
+   "speed_ratio": 0.9351590285283841
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_serial",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.03712529559379618,
+   "new_median_s": 0.03715059115620534,
+   "speed_ratio": 0.9993191074052417
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.005778291502792854,
+   "new_median_s": 0.005784250010037795,
+   "speed_ratio": 0.9989698738411029
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_tree",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.005503851562025375,
+   "new_median_s": 0.005541114594961982,
+   "speed_ratio": 0.9932751737402278
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.003217291501641739,
+   "new_median_s": 0.003503791507682763,
+   "speed_ratio": 0.9182314343154222
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0029840924371455912,
+   "new_median_s": 0.002886306000618788,
+   "speed_ratio": 1.0338794419253672
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.003329895502247382,
+   "new_median_s": 0.003277228504884988,
+   "speed_ratio": 1.016070590526077
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "metal_simd_vec",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0031757187812218035,
+   "new_median_s": 0.003006694031682855,
+   "speed_ratio": 1.056216145626346
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 67108864,
+    "mode": "single",
+    "calls_per_eval": 1
+   },
+   "mode": "single",
+   "bytes": 268435456,
+   "old_median_s": 0.0033435414952691644,
+   "new_median_s": 0.0030617709999205545,
+   "speed_ratio": 1.0920285989239304
+  },
+  {
+   "file": "reduction",
+   "id": {
+    "op": "max",
+    "impl": "mlx_max",
+    "n": 67108864,
+    "mode": "batched",
+    "calls_per_eval": 16
+   },
+   "mode": "batched",
+   "bytes": 268435456,
+   "old_median_s": 0.0030582486874664028,
+   "new_median_s": 0.00275740234337718,
+   "speed_ratio": 1.1091049860067776
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0009040005024871789,
+   "new_median_s": 0.0007616874936502427,
+   "speed_ratio": 1.1868391039938546
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0004962135312780447,
+   "new_median_s": 0.0004787448124261573,
+   "speed_ratio": 1.0364885809693902
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006843334995210171,
+   "new_median_s": 0.00068066650419496,
+   "speed_ratio": 1.005387359747332
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00037046353145342437,
+   "new_median_s": 0.0004649804686778225,
+   "speed_ratio": 0.7967292314596393
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0008990835049189627,
+   "new_median_s": 0.0009773960046004504,
+   "speed_ratio": 0.9198763865282005
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0006930911563358677,
+   "new_median_s": 0.0007021315304882592,
+   "speed_ratio": 0.9871243865859367
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007197709928732365,
+   "new_median_s": 0.0007491249998565763,
+   "speed_ratio": 0.9608156088917608
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00045146221873437753,
+   "new_median_s": 0.000453084624496114,
+   "speed_ratio": 0.9964191992532504
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006265619958867319,
+   "new_median_s": 0.0006957294972380623,
+   "speed_ratio": 0.9005827672595246
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00034876040672315867,
+   "new_median_s": 0.0003341523433846305,
+   "speed_ratio": 1.043716776577303
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006798749964218587,
+   "new_median_s": 0.0006637289916398004,
+   "speed_ratio": 1.0243262008823333
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0003953007812924625,
+   "new_median_s": 0.00039417968673660653,
+   "speed_ratio": 1.0028441205713503
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.000691332999849692,
+   "new_median_s": 0.0007560624944744632,
+   "speed_ratio": 0.9143860526109492
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00045869400037190644,
+   "new_median_s": 0.0004629153754649451,
+   "speed_ratio": 0.9908808924551301
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007658545000595041,
+   "new_median_s": 0.0006844585004728287,
+   "speed_ratio": 1.1189202844737065
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0003701510308928846,
+   "new_median_s": 0.00034049609348585363,
+   "speed_ratio": 1.0870933263974818
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006934374978300184,
+   "new_median_s": 0.0006566040101461112,
+   "speed_ratio": 1.056096958158557
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00043733593747674604,
+   "new_median_s": 0.00038788540587120224,
+   "speed_ratio": 1.127487476602726
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0008190829976228997,
+   "new_median_s": 0.0016813120018923655,
+   "speed_ratio": 0.48716894704908903
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00047041796869962127,
+   "new_median_s": 0.000515852875651035,
+   "speed_ratio": 0.9119227417428422
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006915000049048103,
+   "new_median_s": 0.0006815204978920519,
+   "speed_ratio": 1.0146430034659635
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00033665493720036466,
+   "new_median_s": 0.0003983867491115234,
+   "speed_ratio": 0.8450455190870877
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006432084992411546,
+   "new_median_s": 0.0006550630059791729,
+   "speed_ratio": 0.9819032571984455
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00041031509408639977,
+   "new_median_s": 0.0004355807504907716,
+   "speed_ratio": 0.9419954706999681
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006823965013609268,
+   "new_median_s": 0.0007009160035522655,
+   "speed_ratio": 0.9735781433189123
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0003538190317158296,
+   "new_median_s": 0.0003377148441359168,
+   "speed_ratio": 1.0476857557775328
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0006686455017188564,
+   "new_median_s": 0.0006653750024270266,
+   "speed_ratio": 1.0049152722598538
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0004100703126823646,
+   "new_median_s": 0.0004423659065651009,
+   "speed_ratio": 0.9269934834411035
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007026039966149256,
+   "new_median_s": 0.0007698340050410479,
+   "speed_ratio": 0.9126694742166688
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00042470571906960686,
+   "new_median_s": 0.00040793490643409314,
+   "speed_ratio": 1.0411114919831537
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007867504973546602,
+   "new_median_s": 0.000665770479827188,
+   "speed_ratio": 1.1817143012391818
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.00043394140629970934,
+   "new_median_s": 0.0003952409060730133,
+   "speed_ratio": 1.0979162319285516
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0010218539973720908,
+   "new_median_s": 0.0009981879993574694,
+   "speed_ratio": 1.0237089586629524
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float32",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432,
+    "actual_bytes_upper_bound": 67108864
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0006199844065122306,
+   "new_median_s": 0.0006827083125244826,
+   "speed_ratio": 0.9081248831139688
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "single",
+   "bytes": 33554432,
+   "old_median_s": 0.0007203960049082525,
+   "new_median_s": 0.0008120830170810223,
+   "speed_ratio": 0.8870965033817201
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float32",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 33554432
+   },
+   "mode": "batched",
+   "bytes": 33554432,
+   "old_median_s": 0.0004954609371452534,
+   "new_median_s": 0.0005567499993048841,
+   "speed_ratio": 0.8899163677841911
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0007024584992905147,
+   "new_median_s": 0.0007489165000151843,
+   "speed_ratio": 0.937966381133641
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0004585234378282621,
+   "new_median_s": 0.00046167446907929843,
+   "speed_ratio": 0.9931747769000085
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00043891700624953955,
+   "new_median_s": 0.0004695624957093969,
+   "speed_ratio": 0.934736079350717
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00023422265621775296,
+   "new_median_s": 0.00023705599960521795,
+   "speed_ratio": 0.9880477887411265
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0009059169969987124,
+   "new_median_s": 0.0009578744939062744,
+   "speed_ratio": 0.9457575107823615
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 131072,
+    "cols": 32,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0006632942813666887,
+   "new_median_s": 0.0006672617191725294,
+   "speed_ratio": 0.9940541504302678
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0007226040033856407,
+   "new_median_s": 0.0007331664965022355,
+   "speed_ratio": 0.9855933227077532
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00045171743749961024,
+   "new_median_s": 0.0004542500000752625,
+   "speed_ratio": 0.9944247384144576
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00039910450141178444,
+   "new_median_s": 0.00041710450022947043,
+   "speed_ratio": 0.9568453497677841
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0001658919372857781,
+   "new_median_s": 0.00017821096935222158,
+   "speed_ratio": 0.9308738844122678
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004092289964319207,
+   "new_median_s": 0.0004084169922862202,
+   "speed_ratio": 1.0019881742460202
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 32768,
+    "cols": 128,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00017619921891309787,
+   "new_median_s": 0.00018923699917650083,
+   "speed_ratio": 0.9311034294554488
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0007113329993444495,
+   "new_median_s": 0.0007658329996047541,
+   "speed_ratio": 0.9288356596171331
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0004547265625660657,
+   "new_median_s": 0.00045799612507835263,
+   "speed_ratio": 0.9928611568237011
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00044145850552013144,
+   "new_median_s": 0.00042081301216967404,
+   "speed_ratio": 1.0490609671122362
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00023008984362604679,
+   "new_median_s": 0.00018073696901410585,
+   "speed_ratio": 1.273064635758549
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004912500007776543,
+   "new_median_s": 0.00042704149382188916,
+   "speed_ratio": 1.1503565997325433
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 8192,
+    "cols": 512,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00018957290649268543,
+   "new_median_s": 0.00018955209361593006,
+   "speed_ratio": 1.0001098003000566
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0007257085017045029,
+   "new_median_s": 0.0007713540107943118,
+   "speed_ratio": 0.9408241761227055
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00046406512501562247,
+   "new_median_s": 0.0004723684996861266,
+   "speed_ratio": 0.9824218281362507
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0004365625063655898,
+   "new_median_s": 0.0004927914997097105,
+   "speed_ratio": 0.885896990152542
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_simd",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00021728515639551915,
+   "new_median_s": 0.00017924865551322,
+   "speed_ratio": 1.212199643971633
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.000496603999636136,
+   "new_median_s": 0.0004137499927310273,
+   "speed_ratio": 1.20025137972382
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 4096,
+    "cols": 1024,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00018001690614255494,
+   "new_median_s": 0.00019517318742146017,
+   "speed_ratio": 0.9223444496698386
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00043166649993509054,
+   "new_median_s": 0.00047254150558728725,
+   "speed_ratio": 0.913499649937848
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.000212303374610201,
+   "new_median_s": 0.00021557940635830164,
+   "speed_ratio": 0.9848035960231946
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00041477049671811983,
+   "new_median_s": 0.0004625625006156042,
+   "speed_ratio": 0.8966798998321738
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 1024,
+    "cols": 4096,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00018349087486058124,
+   "new_median_s": 0.00019694271850312361,
+   "speed_ratio": 0.9316966692407619
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00044006250391248614,
+   "new_median_s": 0.00045435399806592613,
+   "speed_ratio": 0.9685454640780639
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00017228387514478527,
+   "new_median_s": 0.00018556509348854888,
+   "speed_ratio": 0.9284282507335724
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.00041702100133989006,
+   "new_median_s": 0.00041922900709323585,
+   "speed_ratio": 0.9947331751477427
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 256,
+    "cols": 16384,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00018361459387961077,
+   "new_median_s": 0.00019351043738424778,
+   "speed_ratio": 0.9488614483104747
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0005363329983083531,
+   "new_median_s": 0.0005588330095633864,
+   "speed_ratio": 0.9597375049970429
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "metal_softmax_threadgroup",
+    "dtype": "float16",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216,
+    "actual_bytes_upper_bound": 33554432
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.00024981249998745625,
+   "new_median_s": 0.00026054690624732757,
+   "speed_ratio": 0.9588004846632815
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "single",
+    "calls_per_eval": 1,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "single",
+   "bytes": 16777216,
+   "old_median_s": 0.0005700625042663887,
+   "new_median_s": 0.0004697499971371144,
+   "speed_ratio": 1.213544455009319
+  },
+  {
+   "file": "softmax",
+   "id": {
+    "impl": "mlx_softmax",
+    "dtype": "float16",
+    "rows": 64,
+    "cols": 65536,
+    "mode": "batched",
+    "calls_per_eval": 16,
+    "compulsory_bytes": 16777216
+   },
+   "mode": "batched",
+   "bytes": 16777216,
+   "old_median_s": 0.0001937148440447345,
+   "new_median_s": 0.00021775781260657823,
+   "speed_ratio": 0.8895884915721393
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float32",
+    "threads": 1048576,
+    "iters": 64,
+    "flops": 4294967296
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.003211703125089116,
+   "new_median_s": 0.003007161436471506,
+   "speed_ratio": 1.068018193548535
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float32",
+    "threads": 1048576,
+    "iters": 256,
+    "flops": 17179869184
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.011877476563313394,
+   "new_median_s": 0.011719570375134936,
+   "speed_ratio": 1.0134737181589424
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float32",
+    "threads": 1048576,
+    "iters": 1024,
+    "flops": 68719476736
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.04699375518703164,
+   "new_median_s": 0.04649057293863734,
+   "speed_ratio": 1.0108233178596968
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float16",
+    "threads": 1048576,
+    "iters": 64,
+    "flops": 4294967296
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0017173567503050435,
+   "new_median_s": 0.0016611796872894047,
+   "speed_ratio": 1.0338175716001587
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float16",
+    "threads": 1048576,
+    "iters": 256,
+    "flops": 17179869184
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.006428309938200982,
+   "new_median_s": 0.006336619813737343,
+   "speed_ratio": 1.0144698793929314
+  },
+  {
+   "file": "compute.fma",
+   "id": {
+    "dtype": "float16",
+    "threads": 1048576,
+    "iters": 1024,
+    "flops": 68719476736
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.025338911437756906,
+   "new_median_s": 0.024924091125285486,
+   "speed_ratio": 1.0166433476104004
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float32",
+    "n": 256,
+    "flops": 33554432,
+    "bytes_min": 786432
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 9.790884359972551e-05,
+   "new_median_s": 6.236196804820793e-05,
+   "speed_ratio": 1.5700088798358423
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float32",
+    "n": 512,
+    "flops": 268435456,
+    "bytes_min": 3145728
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.00018867706285163877,
+   "new_median_s": 0.00017704037418297958,
+   "speed_ratio": 1.065729010811015
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float32",
+    "n": 1024,
+    "flops": 2147483648,
+    "bytes_min": 12582912
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0008373580631086952,
+   "new_median_s": 0.0007356770929618506,
+   "speed_ratio": 1.1382141310632292
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float32",
+    "n": 2048,
+    "flops": 17179869184,
+    "bytes_min": 50331648
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0061367865000647726,
+   "new_median_s": 0.005790604125650134,
+   "speed_ratio": 1.0597834641952444
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float32",
+    "n": 4096,
+    "flops": 137438953472,
+    "bytes_min": 201326592
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.05522476049918623,
+   "new_median_s": 0.05920601562684169,
+   "speed_ratio": 0.9327559018200422
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float16",
+    "n": 256,
+    "flops": 33554432,
+    "bytes_min": 393216
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 9.560287526255706e-05,
+   "new_median_s": 4.352343785285484e-05,
+   "speed_ratio": 2.196583725434873
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float16",
+    "n": 512,
+    "flops": 268435456,
+    "bytes_min": 1572864
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.00021708984422730282,
+   "new_median_s": 0.00016365625106118387,
+   "speed_ratio": 1.3264989440955879
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float16",
+    "n": 1024,
+    "flops": 2147483648,
+    "bytes_min": 6291456
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0006787083439121488,
+   "new_median_s": 0.000658858093629533,
+   "speed_ratio": 1.0301282635434656
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float16",
+    "n": 2048,
+    "flops": 17179869184,
+    "bytes_min": 25165824
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0056254426253872225,
+   "new_median_s": 0.005131677124154521,
+   "speed_ratio": 1.096219128617538
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "float16",
+    "n": 4096,
+    "flops": 137438953472,
+    "bytes_min": 100663296
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.04356028649817745,
+   "new_median_s": 0.04149441150366329,
+   "speed_ratio": 1.0497868247711328
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "bfloat16",
+    "n": 256,
+    "flops": 33554432,
+    "bytes_min": 393216
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 9.836846902544494e-05,
+   "new_median_s": 4.9065093662647996e-05,
+   "speed_ratio": 2.0048564403399958
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "bfloat16",
+    "n": 512,
+    "flops": 268435456,
+    "bytes_min": 1572864
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.00020252603144399473,
+   "new_median_s": 0.00018560159423941514,
+   "speed_ratio": 1.0911869171918214
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "bfloat16",
+    "n": 1024,
+    "flops": 2147483648,
+    "bytes_min": 6291456
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.0008096848750938079,
+   "new_median_s": 0.0008069974073805497,
+   "speed_ratio": 1.0033302061303784
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "bfloat16",
+    "n": 2048,
+    "flops": 17179869184,
+    "bytes_min": 25165824
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.006325677250060835,
+   "new_median_s": 0.00634247912603314,
+   "speed_ratio": 0.9973508977107484
+  },
+  {
+   "file": "compute.matmul",
+   "id": {
+    "dtype": "bfloat16",
+    "n": 4096,
+    "flops": 137438953472,
+    "bytes_min": 100663296
+   },
+   "mode": "single",
+   "bytes": null,
+   "old_median_s": 0.05105305212600797,
+   "new_median_s": 0.05019919799815398,
+   "speed_ratio": 1.0170093181147115
+  }
+ ]
+}

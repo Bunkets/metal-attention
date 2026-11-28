@@ -411,7 +411,9 @@ results file (`"power_source": "AC"` in both JSON files), idles between experime
 rounds spread from 82.6 to 87.6 GB/s for reads and from 78.3 to 87.8 GB/s for copies, i.e. up to about 8%
 below the median, and a 60-second sustained read dipped as low as 57.5 GB/s before recovering. This
 round-to-round spread is the yardstick for "noise" in the rest of the chapter: treat differences of a few
-percent between two runs as noise, not as findings.
+percent between two runs as noise, not as findings. It is a yardstick for runs *within one session*. Between
+sessions the variation is larger: a re-run of the same benchmarks two days later put the read headline at
+90.4 GB/s, outside the 82.6–87.6 GB/s spread of the original rounds (@sec:rerun).
 
 #key-idea[
   A trustworthy GPU timing (1) forces evaluation and synchronizes before stopping the clock, (2) discards

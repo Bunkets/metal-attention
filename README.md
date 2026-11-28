@@ -20,6 +20,9 @@ in [`results/`](results/) written by a script in [`bench/`](bench/); the book ci
 > **Measurement caveat.** Milestones 0–4 were measured on AC power. The Milestone 5–7 benchmarks
 > (`decode_quant`, `decode_mla`, `e2e`) were run **on battery** (≈ 70–87 %, Low Power Mode off) because the
 > charger was not delivering power; each JSON records its power state. Those runs were noisier.
+> A later AC re-run of Milestones 0–1 (`results/rerun-2026-11-27-ac/`) measured the read roof at 90.4 GB/s
+> (vs 83.6); large transfers agreed within ±10 %, small ones much less. The book keeps the original runs as its
+> one consistent reference (Chapter 0 discusses the difference).
 
 ## Results at a glance
 
@@ -144,6 +147,7 @@ One command per benchmark (each writes `results/<name>.json`; plots via `bench/p
 
 ```bash
 uv run python -m bench.bandwidth        # M0: memory roof        (bench.compute: compute roof)
+uv run python -m bench.compare_rerun    # M0/M1 run-to-run comparison (reads results/rerun-2026-11-27-ac/)
 uv run python -m bench.reduction        # M1 (also vector_add, softmax)
 uv run python -m bench.decode_naive     # M2
 uv run python -m bench.decode_flash     # M3 (bench.decode_experiments: diagnostics)
@@ -165,7 +169,7 @@ bench/                harness + one script per experiment + plotting
 results/              JSON results and plots (committed)
 book/                 Typst sources, template, PDFs
 examples/generate.py  end-to-end demo
-PROGRESS.md           the lab notebook: progress log and 23 bugs & lessons
+PROGRESS.md           the lab notebook: progress log and 24 bugs & lessons
 ```
 
 ## Limitations
@@ -177,8 +181,10 @@ PROGRESS.md           the lab notebook: progress log and 23 bugs & lessons
   ops per layer per token.
 * **int4 keys** are unusable with per-token groups on Qwen2.5 (outlier channels); use 8-bit keys.
 * **MLA MMA kernel** reaches 0.8–0.9 TFLOP/s, well below the 3.16 TFLOP/s fp16 matmul roof.
-* **Measurement:** M5–M7 numbers were taken on battery; Chapter 0/1's smallest-size measurements predate the
-  hot-GPU protocol. The end-to-end benchmark's peak memory reached 2.1 GiB at 16K tokens, above the
+* **Measurement:** M5–M7 numbers were taken on battery. Between sessions, numbers move more than within one:
+  an AC re-run of M0/M1 measured the read roof at 90.4 vs 83.6 GB/s, and transfers under 1 MiB ran at
+  0.48–2.58× their original speed per row (`results/rerun-2026-11-27-ac/comparison.json`).
+  The end-to-end benchmark's peak memory reached 2.1 GiB at 16K tokens, above the
   project's 1.5 GB working-set guideline (the 4-bit model alone is ~0.87 GB).
 * Batch size 1 decode only; no prefill kernel; Qwen2/Llama model families only in the integration.
 

@@ -3,6 +3,9 @@
 // Every number below comes from results/vector_add.json, results/reduction.json, results/softmax.json
 // (measured from the tree that became commit 9cea1a5), or results/bandwidth.json summary.peak_read_gbps
 // (83.6 GB/s), or is arithmetic on those numbers shown in the text. Listings: `git show 9cea1a5:<path>`.
+// Exception, added later: "How repeatable are these numbers?" (sec:ch1-rerun), its Summary bullet, glossary entry
+// and the last exercise/solution use results/rerun-2026-11-27-ac/*.json (incl. comparison.json from
+// bench/compare_rerun.py), which postdate 9cea1a5.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
 
@@ -575,13 +578,13 @@ Read it from left to right.
 
 - *v1 serial, 7.2 GB/s* (9311.3 µs per call): flat at 8.6% of the roof, limited by its chain of dependent
   additions (@sec:reduce-v1).
-- *v2 tree, 47.5 GB/s* ($6.6 times$): also flat at large sizes (44.0, 47.5, 48.7 GB/s at $2^22$, $2^24$, $2^26$),
+- *v2 tree, 47.5 GB/s* (6.6×): also flat at large sizes (44.0, 47.5, 48.7 GB/s at $2^22$, $2^24$, $2^26$),
   a ceiling set by barriers and idle threads, not by DRAM (@sec:reduce-v2).
-- *v3 SIMD-group, 87.2 GB/s* ($12.1 times$): at the roof (104.2% in the JSON, within the roof's own variation;
+- *v3 SIMD-group, 87.2 GB/s* (12.1×): at the roof (104.2% in the JSON, within the roof's own variation;
   `mx.sum` lands at 86.9 GB/s), @sec:reduce-v3.
 - *v4 SIMD + float4, 82.5 GB/s* ($11.4 times$), 5% *below* version 3 at this size (@sec:reduce-v4, and below).
 
-The arithmetic is identical in all four versions — one addition per element. The $12.1 times$ between v1 and v3
+The arithmetic is identical in all four versions — one addition per element. The 12.1× between v1 and v3
 is entirely the difference between a kernel that waits on itself and one that keeps the memory system busy.
 
 == Reductions across input sizes
@@ -700,7 +703,7 @@ we have not diagnosed that drop. Interestingly, `mx.softmax` itself shows the la
 correspondingly lower (23.1–53.6 GB/s for our two kernels). For a 16 MiB problem, the fixed cost of one
 `mx.eval` round trip (Section 0.10) is a large fraction of the total, which is why we compare kernels batched.
 
-== Numbers above the roof
+== Numbers above the roof <sec:ch1-above-roof>
 
 Several batched points exceed the 83.6 GB/s read roof by more than the run-to-run variation we have seen for
 large arrays: the SIMD-group softmax at 99.7 GB/s (fp32, 1024 columns) and 101.1 GB/s (fp16, 128 columns), the
@@ -713,6 +716,10 @@ DRAM, so the "compulsory bytes ÷ time" formula credits the kernel with DRAM tra
 not measured the M2's cache sizes, so we cannot confirm this; we report the numbers as measured and mark them as
 *cache-inflated*. Large problems show at most a few percent above the roof (for instance 89.0 GB/s for the version-3 sum of
 $2^26$ fp32 values, a 256 MiB input), which is within the variation of the roof itself.
+That variation is larger than the roof's five rounds suggest: a second session, two days later, measured the
+roof itself at 90.4 GB/s, outside the original rounds' 82.6–87.6 (@sec:ch1-rerun). The numbers above are those
+of the original run and stay as they are; an excess over the roof should be read as evidence only when it is
+well beyond about 10%.
 
 #pitfall[
   A bandwidth above the measured roof is not a triumph; it is a sign that your byte count is wrong for that
@@ -750,6 +757,142 @@ it is the clearest example in this chapter of a kernel far below the roof for a 
 SIMD-group kernel's numbers (71.6–101.1 GB/s in fp16) come from a 8 MiB problem that the batch re-reads, so some
 of them are cache-inflated, and we do not quote a single percentage for it. A cleaner measurement would use an
 input much larger than any plausible cache; that is part of Exercise 9.
+
+== How repeatable are these numbers? <sec:ch1-rerun>
+
+Everything above was measured in one session, on 25 November 2026. To see how much of it a second session
+reproduces, the Milestone 0 and 1 benchmarks were run again on 27 November 2026. *These files were added after
+commit `9cea1a5`*, which pins the rest of this chapter: the re-run results are in `results/rerun-2026-11-27-ac/`
+(`vector_add.json`, `reduction.json` and `softmax.json` for this chapter, `bandwidth.json` and `compute.json` for
+Chapter 0), and `bench/compare_rerun.py` matched every row of the original files with the same row of the re-run
+and wrote `results/rerun-2026-11-27-ac/comparison.json`. Same machine, macOS 15.6, MLX 0.32.4, AC power, Low Power
+Mode off; two things differed. The battery was charging (42–48% during the run, against a steady 80%), and the
+harness used the *hot-GPU protocol* that `bench/harness.py` gained after this chapter's runs: about one second of
+GPU work before the warm-up, and a short re-warm (0.01 s) before every timed sample. Chapter 0, Section 0.10.9 ("A second run, two days later"),
+describes the protocol and what it did to the numbers of that chapter. The cited numbers of this
+chapter remain those of the original run, so that every chapter of the book uses one roof, 83.6 GB/s; the re-run
+is a reproducibility check published alongside. (The `pct_of_peak_read` fields in the re-run files are relative to
+the re-run's own roof, 90.4 GB/s; below we compare GB/s and times directly.)
+
+For every matched row, `comparison.json` records a *speed ratio*: original median time ÷ re-run median time, so
+a ratio above 1 means the re-run was faster. @tab:rerun-groups summarizes them for this chapter's three files and
+for two size classes. The classes are those of `bench/compare_rerun.py`: "within ±10%" means
+$0.90 <= "ratio" <= 1.10$; ">10% slower" means a ratio below $1 \/ 1.1 approx 0.909$ (the re-run took more than
+1.1 times as long); ">10% faster" means a ratio above 1.10. The < 1 MiB class also includes the seven
+dispatch-overhead rows of Chapter~0, and the ≥ 64 MiB class also includes Chapter~0's bandwidth-sweep and
+thread-sweep rows; no softmax row falls in either class.
+
+#figure(
+  placement: auto,
+  _tbl(
+    (1fr, auto, auto, auto, auto, auto),
+    align: (left, right, right, right, right, right),
+    table.header([*Rows*], [*n*], [*Median ratio*], [*Within ±10%*], [*>10% slower*], [*>10% faster*]),
+    [`vector_add.json`, all rows], [64], [0.95], [53.1%], [40.6%], [14.1%],
+    [`reduction.json`, all rows], [140], [0.96], [64.3%], [30.0%], [7.1%],
+    [`softmax.json`, all rows], [72], [0.98], [76.4%], [13.9%], [12.5%],
+    [All memory rows, input < 1 MiB], [71], [0.90], [33.8%], [54.9%], [16.9%],
+    [All memory rows, input ≥ 64 MiB], [103], [1.02], [79.6%], [4.9%], [15.5%],
+  ),
+  caption: [Original versus re-run, row by row, single and batched modes together. Ratios of 0.900–0.909 count
+    as both "within" and "slower", so a row can sum to more than 100%. Data: `comparison.json`, `groups`.],
+) <tab:rerun-groups>
+
+*Large inputs repeat; small ones do not.* For inputs of 64 MiB and more, four rows in five land within ±10% of
+the original, with a median ratio of 1.02. Below 1 MiB, only a third do, and more than half ran over 10% slower
+in the re-run, hot-GPU protocol and all; the 10th and 90th
+percentiles of the ratio are 0.78 and 1.32. The extremes in this chapter's files are small or mid-sized and mostly
+`max` reductions at $n = 2^18$ (a 1 MiB input): version 3 in single mode went from 213.0 µs to 747.1 µs (ratio
+0.29), and in batched mode version 4 went from 29.3 to 90.9 µs and version 2 from 52.9 to 143.5 µs; `mx.add` in
+fp32 at $n = 2^16$, single, went from 170.0 to 357.5 µs. In the other direction, version 1 `max` at $2^14$,
+batched, went from 99.7 to 38.7 µs (ratio 2.58). The worst rows were noisy *within* the re-run as well: for the
+first of them, the re-run's own p10–p90 range is 408.2–2617.4 µs. The sum reductions at $n = 2^18$ moved much
+less (version 4 batched: 29.3 → 31.6 µs).
+
+@tab:rerun-headline puts the chapter's headline values side by side. Its values come from
+`results/{reduction,vector_add,softmax}.json` and the files of the same names in `results/rerun-2026-11-27-ac/`
+(`summary` for the $2^24$ sums, `rows` otherwise).
+
+#figure(
+  _tbl(
+    (1fr, auto, auto),
+    align: (left, right, right),
+    table.header([*Quantity (batched)*], [*Original*], [*Re-run*]),
+    [Sum $2^24$: v1 serial, GB/s], [7.2], [7.2],
+    [Sum $2^24$: v2 tree, GB/s], [47.5], [43.9],
+    [Sum $2^24$: v3 SIMD-group, GB/s], [87.2], [89.2],
+    [Sum $2^24$: v4 SIMD + float4, GB/s], [82.5], [88.6],
+    [Sum $2^24$: `mx.sum`, GB/s], [86.9], [85.9],
+    [Sum $2^18$: v4 / v3, GB/s], [35.8 / 25.2], [33.2 / 23.5],
+    [Sum $2^20$: v4 / v3, GB/s], [64.6 / 53.0], [63.6 / 50.7],
+    [Sum $2^26$: v4 / v3, GB/s], [87.3 / 89.0], [89.3 / 93.2],
+    [Max $2^24$: v3, GB/s], [85.6], [69.2],
+    [Vector add fp32 $2^26$: ours / `mx.add`, GB/s], [88.7 / 89.7], [88.2 / 85.5],
+    [Vector add fp32 $2^24$: ours / `mx.add`, GB/s], [82.1 / 88.5], [86.9 / 87.0],
+    [Softmax tg fp16, `cols` 32–1024, GB/s], [36.2–37.1], [35.5–36.9],
+    [Softmax tg, fp32 ÷ fp16 time, `cols` 32–1024], [1.00–1.08], [1.00–1.09],
+    [Softmax simd, fp32 ÷ fp16 time, `cols` 32–1024], [1.55–2.10], [1.88–2.22],
+    [Softmax simd over tg, fp32 / fp16], [1.24–1.40× / 1.96–2.72×], [1.03–1.36× / 1.95–2.64×],
+    [Softmax tg $64 times 65536$, fp32 / fp16, GB/s], [54.1 / 67.2], [49.1 / 64.4],
+  ),
+  caption: [Headline values of this chapter in the original run and in the re-run. GB/s are compulsory bytes ÷
+    batched median time; ratios are of batched median times. Sources as given in the text.],
+) <tab:rerun-headline>
+
+What survives, and what does not:
+
+- *The reduction progression survives.* Serial 7.2 → tree 43.9 → SIMD-group 89.2 GB/s at $2^24$, 6.1× and
+  12.4× over version 1 (originally 6.6× and 12.1×). From $2^18$ up, version 1, limited by
+  its own dependency chain, repeats to the digit (5.7, 6.8, 7.1, 7.2, 7.2 GB/s in both runs).
+- *The "version 4 trails version 3" result is weaker than it looked.* At $2^24$ the gap shrank from 5% to under
+  1% (88.6 against 89.2 GB/s), well inside the between-session variation of @tab:rerun-groups. For the `sum`, version 4
+  was below version 3 at $2^24$ and $2^26$ in both runs, so what the data support is that version 4 did not beat
+  version 3 at large sizes; the size of the gap is not established. For `max` at $2^24$ the re-run reversed the
+  order (version 4 86.3 against version 3 69.2 GB/s; originally 79.9 against 85.6). The mid-size win of version 4
+  ($2^18$, $2^20$) survives.
+- *The `max` figure quoted after @fig:res-red-n did not repeat:* version 3 `max` at $2^24$, a 64 MiB
+  input, fell from 85.6 to 69.2 GB/s (and `mx.max` from 82.4 to 66.5), while the `sum` beside it rose. Even a
+  large input can move by about 20% between sessions.
+- *The latency-bound softmax diagnosis survives intact.* The fp16 threadgroup kernel again sits at 35.5–36.9 GB/s
+  for rows of up to 1024, and its fp32/fp16 time ratio is again 1.00–1.09: halving the bytes still does not
+  change the time. The SIMD-group kernel's ratio is 1.88–2.22, if anything closer to the bandwidth-bound factor
+  of 2 than before, and it is faster than the threadgroup kernel at every row length in both runs. The smallest
+  margin, 1.03× in fp32 at 32 columns, comes from the SIMD-group kernel slowing from 370.5 to 465.0 µs
+  there.
+- *Our fp16 SIMD-group softmax against `mx.softmax` did not repeat at long rows.* It lost at 512 and 1024
+  columns originally (72.9 against 88.5 and 77.2 against 93.2 GB/s) and won at both in the re-run (92.8 against
+  88.5 and 93.6 against 86.0).
+- *The other open questions of the Summary.* Besides the version 4 gap above, the dip of our vector add at exactly $2^24$
+  fp32 did not reproduce (86.9 GB/s, against 87.0 for `mx.add`), and a new dip appeared at $2^22$ fp32 (86.8 → 64.3
+  GB/s). We cannot tell either dip apart from between-session variation, so neither should be read as a property
+  of the kernel. The threadgroup softmax's drop at 65,536 columns did reproduce.
+- *Points above the roof.* Against the re-run's own roof of 90.4 GB/s, the small, re-read inputs of
+  @sec:ch1-above-roof are still above it in several cases (`mx.add` 102.7 and ours 95.1 GB/s in fp16 at
+  $n = 2^20$; the SIMD-group softmax 94.1 GB/s in fp16 at 128 columns; and, not in the list of
+  @sec:ch1-above-roof, ours at 105.1 GB/s in fp16 at $n = 2^22$, 92.5 originally), consistent with the
+  cache-inflation reading. But in the re-run, 256 MiB inputs also exceeded the roof: at $2^26$, `mx.sum` reached
+  97.2 GB/s, 7.5% above the re-run roof and above its highest round (92.6 GB/s), `mx.max` 97.4 and the version 3
+  `sum` 93.2 GB/s. A 256 MiB input is far larger than the caches we would expect, though we have not measured
+  them; we have no explanation, and take it as one more sign that a single-session roof is uncertain by several percent.
+
+*What the data support.* The roof itself moved by 8% (83.6 → 90.4 GB/s), its new median lying outside the
+original five rounds; and for large inputs, 80% of rows reproduced within ±10%. The percent-of-roof figures of
+@tab:m1-headline should therefore be read as uncertain by roughly ±10% for large inputs, with individual rows
+(such as the `max` above) off by more. For inputs of about 1 MiB and below, the middle 80% of the rows of the < 1 MiB class
+moved by factors of 0.78–1.32, and individual rows by much more: up to 3.5 times slower (ratio 0.29, at exactly
+1 MiB, just outside that class) and 2.6 times faster (ratio 2.58, at 64 KiB). Only the qualitative statements — overhead-bound, latency-bound, which kernel
+is faster, where the margin is large — should be carried forward. The two runs also differ in battery state (charging at 42–48% versus a
+steady 80%), in the thermal history of a fanless machine, in whatever the operating system was doing in the
+background, and in the timing protocol. We did not test any of these separately, so the re-run cannot say which
+of them, if any, caused the differences.
+
+#key-idea[
+  *One session is one sample.* The spread of rounds within a session underestimates the spread between sessions.
+  Before a number carries a conclusion, ask whether a second session would reproduce it: here, the large
+  orderings (serial < tree < SIMD-group) and the latency-bound diagnosis did, while gaps of a few percent, and some
+  orderings between close competitors, did not; nor did two thirds of the times for inputs below 1 MiB, to within
+  10%.
+]
 
 = Bugs and lessons <sec:ch1-bugs>
 
@@ -839,6 +982,13 @@ the second softmax kernel.
   83.6); report them as such.
 - Open questions we leave honestly open: why version 4 trails version 3 slightly at large sizes, why our vector
   add trailed `mx.add` at exactly $2^24$ fp32, and why our threadgroup softmax drops at 65,536 columns.
+- *One session is one sample.* A second session (@sec:ch1-rerun, files added after `9cea1a5`) reproduced the
+  reduction ordering and the latency-bound softmax diagnosis, and 80% of large-input rows within ±10%; but only a
+  third of the rows below 1 MiB, and the roof itself came out at 90.4 GB/s. The version 4 gap at $2^24$ shrank to
+  under 1%, and the vector add dip at $2^24$ did not reproduce while a new one appeared at $2^22$, so neither dip should be
+  read as a property of the kernel; two of the open questions above may not be real effects. Read this chapter's
+  percent-of-roof figures for large inputs as uncertain by roughly ±10%; for small inputs, keep only the
+  qualitative conclusions.
 
 = Exercises <sec:ch1-exercises>
 
@@ -935,6 +1085,16 @@ reading of the code; *hard* ones ask you to design or measure something. Full so
   be a bug for large arrays, and say what your function does if `x` contains a NaN.
 ]
 
+#exercise("hard")[
+  *Is a 5% gap real?* From @tab:rerun-headline and the batched rows of `results/reduction.json` and
+  `results/rerun-2026-11-27-ac/reduction.json`: for the sum of $2^24$ fp32 values, version 3 took 770.0 µs and
+  version 4 813.9 µs per call in the original run, and 752.3 µs and 757.7 µs in the re-run. (a) Compute the time of version
+  4 relative to that of version 3 in each run. (b) Using @tab:rerun-groups, can you conclude from the original run
+  alone that version 4 is slower than version 3 at this size? (c) Design a measurement that would settle the
+  question, and say why it is less sensitive to drifting conditions than timing each kernel in its own block of
+  samples, one after the other, as `bench/reduction.py` does.
+]
+
 = Glossary <sec:ch1-glossary>
 
 #glossary(
@@ -946,6 +1106,8 @@ reading of the code; *hard* ones ask you to design or measure something. Full so
     by every thread of the threadgroup.]),
   ([Bandwidth-bound], [Limited by the rate at which bytes move between DRAM and the cores; time scales with bytes
     moved.]),
+  ([Between-session variation], [How much a measurement changes when the same benchmark is run again in another
+    session. On this machine it exceeded the spread of the rounds within one session (@sec:ch1-rerun).]),
   ([Cache-inflated], [A bandwidth figure higher than DRAM can deliver because some "compulsory" bytes were
     actually served by a cache, typically when a batch re-reads a small input.]),
   ([Compulsory bytes], [The minimum traffic of a kernel: each input read once, each output written once.]),
@@ -1254,5 +1416,24 @@ reading of the code; *hard* ones ask you to design or measure something. Full so
   $m$ comes out NaN, *no* element matches and the result is `0xFFFFFFFF`; and if $m$ is not NaN, NaN elements are
   simply skipped. A robust version should check for `0xFFFFFFFF` and report "no valid maximum", or treat NaN
   explicitly — NumPy's `argmax`, for comparison, returns the index of the first NaN.
+]
+
+#solution[
+  (a) Original: $813.9 \/ 770.0 approx 1.057$, so version 4 took 5.7% longer than version 3. Re-run:
+  $757.7 \/ 752.3 approx 1.007$, 0.7% longer. Both runs agree on the sign, not on the size.
+
+  (b) No. The two runs agree that version 4 was the slower of the two, but the gap went from 5.7% to 0.7%, and
+  @tab:rerun-groups shows that one large-input row in five moves by more than 10% between sessions, with the
+  `max` of version 3 at the same size moving by about 20%. A gap of a few percent, measured in one session, is
+  smaller than the variation we can expect from the next session. What the data support is only that version 4
+  did not beat version 3 at $2^24$ in either run.
+
+  (c) Measure the two kernels *interleaved* rather than one after the other: in each round, time version 3 and
+  version 4 back to back on the same input (alternating which goes first), and record the per-round ratio of their
+  times. Conditions that drift during a session (temperature, background activity) then affect both kernels of a
+  round almost equally and largely cancel in the ratio. Repeat in several sessions, on different days and battery
+  states, and report the distribution of the per-session median ratio. Version 4 is slower at $2^24$ only if that
+  distribution stays above 1 across sessions. (We have not run this; `bench/reduction.py` times each
+  implementation in its own block of samples, one after another.)
 ]
 ]
