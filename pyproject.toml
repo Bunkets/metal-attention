@@ -1,17 +1,56 @@
 [project]
 name = "metal-attention"
-version = "0.0.1"
-description = "Hand-written decode-attention kernels for Apple Silicon (Metal via MLX)"
+version = "0.1.0"
+description = "Hand-written decode-attention kernels for Apple Silicon (Metal via MLX): flash-decoding, paged, quantized-KV and MLA"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 readme = "README.md"
+authors = [{ name = "Tony Yang" }]
+# Tested only with CPython 3.12; 3.11 is the lowest version we claim (not tested).
 requires-python = ">=3.11"
-dependencies = [
-    "matplotlib==3.11.2",
-    "mlx==0.32.4",
-    "mlx-lm==0.32.2",
-    "numpy==2.4.6",
+keywords = [
+    "attention",
+    "metal",
+    "mlx",
+    "apple-silicon",
+    "gpu",
+    "kernels",
+    "flash-decoding",
+    "kv-cache",
+    "llm-inference",
 ]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: GPU",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: MacOS :: MacOS X",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+# Runtime needs only what src/metal_attention imports. Lower bounds = the versions
+# this repo was built and tested with; uv.lock keeps the exact reproduction pins.
+dependencies = [
+    "mlx>=0.32.4",
+    "numpy>=2.0",
+]
+
+[project.optional-dependencies]
+# metal_attention.integration patches mlx-lm's attention (tested with 0.32.2).
+lm = ["mlx-lm>=0.32.2"]
+
+[project.urls]
+Homepage = "https://github.com/YOUR-GITHUB-USER/metal-attention"
+Repository = "https://github.com/YOUR-GITHUB-USER/metal-attention"
+Issues = "https://github.com/YOUR-GITHUB-USER/metal-attention/issues"
+Documentation = "https://github.com/YOUR-GITHUB-USER/metal-attention/blob/main/book/pdf/metal-attention-book.pdf"
 
 [build-system]
 requires = ["hatchling"]
@@ -19,6 +58,20 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/metal_attention"]
+
+[tool.hatch.build.targets.sdist]
+# Source + tests + benchmark scripts. book/ (~20 MB, 18 MB of it PDFs) and
+# results/ (~6 MB, mostly plots) are repo-only: not needed to build or test.
+only-include = [
+    "src",
+    "tests",
+    "bench",
+    "examples",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "pyproject.toml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -28,3 +81,13 @@ dev = [
     "pypdf==7.2.0",
     "pytest==9.2.0",
 ]
+# Exact versions used for every benchmark in results/ (bench/, examples/, tests).
+bench = [
+    "matplotlib==3.11.2",
+    "mlx==0.32.4",
+    "mlx-lm==0.32.2",
+    "numpy==2.4.6",
+]
+
+[tool.uv]
+default-groups = ["dev", "bench"]

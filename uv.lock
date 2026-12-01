@@ -797,16 +797,26 @@ wheels = [
 
 [[package]]
 name = "metal-attention"
-version = "0.0.1"
+version = "0.1.0"
 source = { editable = "." }
+default-groups = ["bench", "dev"]
 dependencies = [
+    { name = "mlx" },
+    { name = "numpy" },
+]
+
+[package.optional-dependencies]
+lm = [
+    { name = "mlx-lm" },
+]
+
+[package.dev-dependencies]
+bench = [
     { name = "matplotlib" },
     { name = "mlx" },
     { name = "mlx-lm" },
     { name = "numpy" },
 ]
-
-[package.dev-dependencies]
 dev = [
     { name = "pypdf" },
     { name = "pytest" },
@@ -814,13 +824,19 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "mlx", specifier = ">=0.32.4" },
+    { name = "mlx-lm", marker = "extra == 'lm'", specifier = ">=0.32.2" },
+    { name = "numpy", specifier = ">=2.0" },
+]
+provides-extras = ["lm"]
+
+[package.metadata.requires-dev]
+bench = [
     { name = "matplotlib", specifier = "==3.11.2" },
     { name = "mlx", specifier = "==0.32.4" },
     { name = "mlx-lm", specifier = "==0.32.2" },
     { name = "numpy", specifier = "==2.4.6" },
 ]
-
-[package.metadata.requires-dev]
 dev = [
     { name = "pypdf", specifier = "==7.2.0" },
     { name = "pytest", specifier = "==9.2.0" },

@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15]   # Apple Silicon (arm64) runners
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      # GitHub's macOS runners are VMs: MLX may not get a Metal device there.
+      # tests/conftest.py probes for one and, if absent, skips the tests that run
+      # custom Metal kernels (with the reason) while the CPU-only tests still run.
+      # Set METAL_ATTENTION_REQUIRE_GPU=1 to turn that skip into a failure.
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.9"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install (locked)
+        run: uv sync --frozen
+
+      - name: Report Metal / MLX status
+        continue-on-error: true
+        run: |
+          sw_vers
+          uv run python -c "import platform, mlx.core as mx; print('arch', platform.machine()); print('mlx', mx.__version__); print('metal available', mx.metal.is_available()); print(mx.device_info())"
+
+      # The integration tests need the 880 MB Qwen model from the Hugging Face cache;
+      # CI never downloads it (HF_HUB_OFFLINE), so they skip.
+      - name: pytest
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: uv run pytest -q -rs
+
+  book:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TYPST_VERSION: "0.15.1"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Typst ${{ env.TYPST_VERSION }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/typst"
+          curl -fsSL "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-x86_64-unknown-linux-musl.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP/typst" --strip-components=1
+          echo "$RUNNER_TEMP/typst" >> "$GITHUB_PATH"
+
+      - name: Compile every chapter
+        # Helvetica Neue / Menlo are macOS fonts; on Linux Typst warns and falls back.
+        # This job checks that the book builds, not that it matches the committed PDFs.
+        run: |
+          typst --version
+          out="$RUNNER_TEMP/book-pdf"
+          mkdir -p "$out"
+          for f in book/ch*/ch*.typ; do
+            dir=$(basename "$(dirname "$f")")
+            echo "::group::$f"
+            typst compile --root . "$f" "$out/$dir.pdf"
+            echo "::endgroup::"
+          done
+          ls -l "$out"
+
+      - uses: astral-sh/setup-uv@v10.4.1
+        with:
+          version: "0.13.9"
+          python-version: "3.12"
+
+      - name: Assemble the whole book (front matter + index)
+        # build_book.py reads chapter PDFs from book/pdf/ and writes there; point it at
+        # the freshly compiled chapters. This only touches the runner's throwaway
+        # checkout - CI never commits PDFs. It needs only pypdf, not the MLX project.
+        run: |
+          cp "$RUNNER_TEMP"/book-pdf/*.pdf book/pdf/
+          uv run --no-project --with pypdf==7.2.0 python book/tools/build_book.py
+          cp book/pdf/metal-attention-book.pdf "$RUNNER_TEMP/book-pdf/"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: book-pdf-linux
+          path: ${{ runner.temp }}/book-pdf/
+          retention-days: 7

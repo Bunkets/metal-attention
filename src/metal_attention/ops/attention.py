@@ -141,7 +141,7 @@ def decode_attention(q: mx.array, k: mx.array, v: mx.array, scale: float | None 
         units, kern = B * Hkv, _split_gqa_tg
         tmpl = tmpl + [("HPT", hpt), ("VEC", variant.endswith("_vec"))]
     else:
-        raise ValueError(f"unknown variant {variant!r}")
+        raise ValueError(f"unknown variant {variant!r}; choose one of {DECODE_VARIANTS + ('auto',)}")
     S = n_splits or choose_splits(L, units)
     chunk = -(-L // S)
     S = -(-L // chunk)  # drop splits that would be empty
