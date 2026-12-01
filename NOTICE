@@ -1,0 +1,6 @@
+metal-attention
+Copyright 2026 Tony Yang
+
+Code (everything outside book/) is licensed under the Apache License, Version 2.0 (see LICENSE).
+The book (book/: Typst sources, figures and PDFs) is licensed under the Creative Commons
+Attribution 4.0 International License (CC BY 4.0); see book/LICENSE.md.

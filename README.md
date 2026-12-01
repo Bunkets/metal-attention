@@ -193,3 +193,7 @@ PROGRESS.md           the lab notebook: progress log and 24 bugs & lessons
 Amortize per-key work (several keys per SIMD-group iteration) so compression pays everywhere; per-channel
 key quantization; a fused quantize-on-append kernel; one-launch decode for short contexts; tune the MLA
 MMA kernel (keep Q in registers, larger tiles); a FlashAttention-style prefill kernel.
+
+## License
+
+Code: [Apache License 2.0](LICENSE). Book (`book/`, including the PDFs): [CC BY 4.0](book/LICENSE.md).
