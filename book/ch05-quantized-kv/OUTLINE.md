@@ -1,9 +1,14 @@
 # Chapter 5 outline
 Code commit: **8b8b894** (`git show 8b8b894:<path>`). Listings via code-listing + numbered(start)[...] verbatim.
-IMPORTANT measurement note: the results files of this chapter were produced ON BATTERY POWER (owner-approved
-override because the charger was not delivering power; metadata.power_source = "battery", ~70–87%, Low Power
-Mode off) — unlike Chapters 0–4 (AC). Say so once, plainly, and treat cross-chapter comparisons with care.
-Battery runs were noisier: quote ranges (round_medians_s) where results disagree with each other.
+IMPORTANT measurement note: the speed results of this chapter were first produced ON BATTERY POWER (2026-11-26;
+charger not delivering power). They were RE-RUN ON AC on a quiet machine (2026-12-01; bench/harness.py
+require_ac_power + wait_for_quiet); results/decode_quant.json and results/e2e.json are now the AC files and the
+cited data. Battery files are kept in results/battery-2026-11-26/ and compared by bench/compare_battery.py
+(comparison.json; decode_quant: 76 rows, battery/AC median ratio 1.035, range 0.95–2.22, 72% within ±10%). Say
+so once (part1 motivation aside). Accuracy/memory results are deterministic and identical in both runs;
+kv_quant_quality.json was measured without timing (on battery; irrelevant). Interleaved A/B ratios
+(results/ab_summary.json: int8_vs_fp16, k8v4_vs_fp16 at L32768 for qwen2.5-1.5b and llama3-8b) back the signs
+of the speed claims.
 Earlier chapters 0–4 taught: roofline & measuring; Metal kernels & reductions; attention & KV cache & decode
 intensity Hq/Hkv; online softmax, split-K, v6 kernel (GQA head chunks in one threadgroup, register cliff,
 compile-time loops); paged KV cache. Refer back by section; do not re-teach.
@@ -48,9 +53,11 @@ top-1 agreement, fake quantization.
   per-channel key quantization (KIVI) only if you can cite it with certainty — otherwise describe the idea
   without a citation)
 = Speed (speedup figure + table: mostly ≤ 1× except Llama-3-8B at long L; bug #21 diagnosis — only kernels
-  that run AT the roof gain from fewer bytes; tie to roofline: dequant adds per-key work to a kernel that is
+  whose quantized work floor lies below the fp16 time gain from fewer bytes; being at the roof is neither
+  necessary (Llama-3-8B at 4K: 78% of the roof, still 1.11–1.13x faster) nor sufficient (Llama-3.2-1B at 32K
+  is at 97% of the roof but still loses); tie to roofline: dequant adds per-key work to a kernel that is
   already near the per-key compute/latency limit for small GROUP shapes; be explicit about what is measured vs
-  inferred; battery noise caveat with ranges)
+  inferred; ranges of round medians; A/B ratios; the battery-era Qwen L=1024 artifact as a lesson)
 = Memory (memory figure; what you can fit in a fixed budget)
 = Bugs and lessons (#19 duck typing, #20 int4 keys, #21 compression is not speed, #22 quantize-on-append cost)
 = Summary / = Exercises (8–12, graded; incl. quantize by hand, packing, error bound proof, choose group size,

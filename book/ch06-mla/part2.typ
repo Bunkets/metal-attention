@@ -208,9 +208,9 @@ and the four intensities of @tab:mla2-intensity.
     mark(30.2222, [MLA, $H = 16$])
     mark(241.778, [MLA, $H = 128$])
     // measured: staged kernel, H = 16, L = 32768
-    circle((X(30.2222), Y(285.0)), radius: 0.09, fill: okc, stroke: none)
-    content((X(30.2222) + 0.2, Y(285.0) - 0.12), anchor: "south-west",
-      box(fill: white, inset: 1.5pt, text(size: 6.5pt, fill: okc)[staged kernel, \ $H = 16$, $L = 32768$: \ 285 GFLOP/s (measured)]))
+    circle((X(30.2222), Y(281.0)), radius: 0.09, fill: okc, stroke: none)
+    content((X(30.2222) + 0.2, Y(281.0) - 0.12), anchor: "south-west",
+      box(fill: white, inset: 1.5pt, text(size: 6.5pt, fill: okc)[staged kernel, \ $H = 16$, $L = 32768$: \ 281 GFLOP/s (measured)]))
   }),
   caption: [MLA decode on the M2's roofline. Hollow circles are the *ceilings* of the six configurations of
     @tab:mla2-intensity on the solid roof (MHA and GQA at either head count share an intensity). The solid roof uses
@@ -732,7 +732,7 @@ depends on its total threadgroup-memory capacity, which we have not measured.
 The staged kernel passes every test of `tests/test_mla.py` against the float64 reference: fp32 and fp16 with 16 and
 32 heads at lengths from 1 to 4096, and bf16 with 1, 4 and 40 heads. It reads each cache row from DRAM once, as designed. Yet it is slow, and
 this section works out why. All numbers come from the chapter's benchmark run, `results/decode_mla.json`; the
-Results section describes the run's conditions (including that, unlike Chapters 0–4, it ran on battery power). Each
+Results section describes the run's conditions (AC power on a quiet machine, after a first run on battery). Each
 configuration was timed in 3 interleaved rounds. We quote the median of the round medians and, where it matters,
 the range of the rounds.
 
@@ -744,10 +744,10 @@ shape. The times cover the latent attention only: absorbed query in, latent resu
 #figure(
   _tbl((auto, auto, auto, auto, auto, auto), align: (right, right, right, right, right, right),
     [$L$], [*MLA staged*], [*staged TFLOP/s*], [*MLA MMA*], [*MHA v6*], [*GQA v6*],
-    [1024], [229.1 µs], [0.156], [131.7 µs], [177.5 µs], [108.9 µs],
-    [4096], [639.8 µs], [0.223], [302.1 µs], [487.9 µs], [155.7 µs],
-    [16384], [2047.7 µs], [0.279], [770.4 µs], [1677.7 µs], [363.7 µs],
-    [32768], [4003.2 µs], [0.285], [1420.7 µs], [3638.4 µs], [610.3 µs],
+    [1024], [213.9 µs], [0.167], [123.4 µs], [166.0 µs], [100.7 µs],
+    [4096], [579.4 µs], [0.246], [294.4 µs], [490.4 µs], [148.0 µs],
+    [16384], [2084.8 µs], [0.274], [780.9 µs], [1731.2 µs], [365.8 µs],
+    [32768], [4055.3 µs], [0.281], [1413.7 µs], [3593.0 µs], [605.7 µs],
   ),
   caption: [One decode step of one layer, $B = 1$, $H = 16$, fp16 (`results/decode_mla.json`, `median_s` and
     `tflops` of the rows `mla_staged`, `mla_mma`, `mha_v6`, `gqa8_v6`). "MLA MMA" is the matrix kernel, the subject of
@@ -758,36 +758,36 @@ shape. The times cover the latent attention only: absorbed query in, latent resu
 Three comparisons make the problem plain.
 
 *Against its own roof.* At $L = 32768$ the bounds of @sec:mla2-roofline were 451 µs (bytes) and 780 µs
-(arithmetic at FMA speed). The kernel takes 4003.2 µs, with rounds from 3996.5 to 4082.2 µs. That is 8.9 times the
-byte bound and 5.1 times the FMA bound. In rates: 0.285 TFLOP/s is 19.5% of the FMA probe's 1.46 and 9.0% of the
-matmul's 3.16, and the $#[37,748,736]$ cache bytes in 4.0 ms are 9.43 GB/s, 11% of the bandwidth roof. The kernel
+(arithmetic at FMA speed). The kernel takes 4055.3 µs, with rounds from 4022.8 to 4062.2 µs. That is 9.0 times the
+byte bound and 5.2 times the FMA bound. In rates: 0.281 TFLOP/s is 19.2% of the FMA probe's 1.46 and 8.9% of the
+matmul's 3.16, and the $#[37,748,736]$ cache bytes in 4.1 ms are 9.31 GB/s, 11% of the bandwidth roof. The kernel
 sits on neither roof (@fig:mla2-roofline). Something other than bytes and useful FLOPs sets its time.
 
 *Against multi-head attention.* The MHA comparison reads $#[268,435,456] \/ #[37,748,736] approx 7.1$ times more
 bytes than MLA at every $L$. Yet the staged MLA kernel is *slower* than it at every length in the table: 1.29 times
-the MHA time at $L = 1024$, 1.31 at 4096, 1.22 at 16384 and 1.10 at 32768. At $L = 32768$ the MHA rounds are noisy
-(3407.6 to 3901.4 µs), but even its slowest round beats the staged kernel's fastest. For this shape, the memory MLA
+the MHA time at $L = 1024$, 1.18 at 4096, 1.20 at 16384 and 1.13 at 32768. At $L = 32768$ the MHA rounds spread
+from 3579.5 to 3890.3 µs, but even its slowest round beats the staged kernel's fastest. For this shape, the memory MLA
 saved was more than spent on arithmetic done badly.
 
 *Against the matrix kernel.* The kernel of the next section computes exactly the same result from exactly the same
-bytes (up to rounding), 1.74 to 2.82 times faster (229.1 / 131.7 and 4003.2 / 1420.7).
+bytes (up to rounding), 1.73 to 2.87 times faster (213.9 / 123.4 and 4055.3 / 1413.7).
 
 #pitfall[
   *A logged number that the results file does not confirm.* `PROGRESS.md` (bug \#18) records a faster time for the
   staged kernel at $L = 32768$, from a development run whose output was not saved. The saved benchmark, whose three
-  rounds agree to within about 2%, is the one quoted here. Whenever a log and a results file disagree, the results
-  file wins, and the disagreement itself is worth noting: this chapter's runs were noisier than earlier ones.
+  rounds agree to within about 1%, is the one quoted here. Whenever a log and a results file disagree, the results
+  file wins, and the disagreement itself is worth noting.
 ]
 
 == Cause 1: too few threadgroups at short contexts
 
-Divide the time by the number of keys. Per key and for all 16 heads, the staged kernel needs 224 ns at
-$L = 1024$, 156 ns at 4096, 125 ns at 16384 and 122 ns at 32768 ($229.1 "µs" \/ 1024$ and so on). For long contexts
+Divide the time by the number of keys. Per key and for all 16 heads, the staged kernel needs 209 ns at
+$L = 1024$, 141 ns at 4096, 127 ns at 16384 and 124 ns at 32768 ($213.9 "µs" \/ 1024$ and so on). For long contexts
 the cost per key is constant, which is the signature of a kernel limited by throughput. For short contexts it is
 higher, and the reason is in the wrapper. At $L = 1024$, `choose_splits` gave $S = 4$ splits, so the whole step runs as
 *four* threadgroups. A threadgroup runs on one GPU core, and the M2 in this machine has 10 GPU cores
 (`system_profiler`), so at least 6 of the 10 cores have nothing to do. Chapter 3 (Section 3.8) called this the
-*supply* limit on occupancy. It explains the low 0.156 TFLOP/s at $L = 1024$, but not the plateau at about 0.28
+*supply* limit on occupancy. It explains the low 0.167 TFLOP/s at $L = 1024$, but not the plateau at about 0.28
 TFLOP/s once there are 64 or 128 threadgroups. That plateau has other causes.
 
 == Cause 2: the work the roofline does not count
@@ -824,7 +824,7 @@ Three things in this table cost time that the roofline never sees.
   compute them. The kernel pays 32 lanes for the work of one.
 
 Even if every operation in @tab:mla2-ops cost exactly what one multiply-add costs, only $34 \/ 66 approx 52%$ of the
-issued work would be useful. Measured against the FMA probe the kernel reaches 19.5%. The rest of the gap must be
+issued work would be useful. Measured against the FMA probe the kernel reaches 19.2%. The rest of the gap must be
 time when the lanes issue nothing useful: waiting on the dependent chain, on loads from threadgroup memory, at the
 two barriers per tile, or for registers (next). We have not profiled the kernel, so we cannot split the gap among
 these.
@@ -867,7 +867,7 @@ keys, everyone waits again. While a threadgroup copies, it does no arithmetic. W
 loads for the next tile. Only *other* threadgroups resident on the same core can fill those gaps. Their number
 depends on the register and threadgroup-memory capacity of a core, and we have measured neither. This cause is
 therefore an inference from the structure of the code, not a measurement. Even an ideal overlap would only remove
-the copy time, though. At 9.43 GB/s achieved against 83.6 available, the copy is not where most of the 4 ms goes.
+the copy time, though. At 9.31 GB/s achieved against 83.6 available, the copy is not where most of the 4 ms goes.
 
 #pitfall[
   *Measured versus inferred.* We measured the times of @tab:mla2-staged-times and nothing else. Causes 2–4 are

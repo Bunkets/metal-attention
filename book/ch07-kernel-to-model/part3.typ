@@ -1,7 +1,10 @@
 // part3.typ — Chapter 7, third part: results (three figures), Amdahl's law with our numbers, a retrospective of
 // the whole project, what I'd do next, summary, exercises, glossary, further reading, appendix with solutions.
-// Every number below comes from results/e2e.json, results/kv_quant_quality.json or results/decode_flash.json, or
-// is arithmetic on those numbers shown in the text. Listings: `git show 8b8b894:<path>`, line ranges in captions.
+// Every number below comes from results/e2e.json (the AC re-run of 2026-12-01), results/kv_quant_quality.json,
+// results/decode_flash.json, results/ab_summary.json (+ results/ab/session-*.json, bench/ab_sessions.py),
+// results/battery-2026-11-26/comparison.json or results/rerun-2026-11-27-ac/comparison.json, or is arithmetic on
+// those numbers shown in the text. Headline e2e numbers: fp16 / stock = 0.997, 1.027, 1.098, 1.112 at
+// L = 512, 2048, 8192, 16384; f_stock = 16.9, 27.3, 35.9, 43.8%; A/B e2e fp16 vs stock at L = 2048: 1.026. Listings: `git show 8b8b894:<path>`, line ranges in captions.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
 #show "GB/s": it => box(it)
@@ -60,17 +63,19 @@
 
 We now have a model that generates the same text with our kernels as without them (#_sec("Verifying")). This
 section asks the question a user of the model cares about: *how fast does it generate, and how much memory does it
-take?* All numbers come from `results/e2e.json`, written by `bench/e2e.py`. They were measured on battery power,
-as the aside in #_sec("Motivation") explains, so in this section we compare only numbers from the *same* run when
-we can, quote the spread between rounds where rounds disagree, and treat comparisons with Chapter 3's AC-power
-kernel timings as rough.
+take?* All numbers come from `results/e2e.json`, written by `bench/e2e.py` on AC power on a quiet machine (the
+re-run described in the aside of #_sec("Motivation"); the first, battery run is kept for comparison). We compare
+numbers from the *same* run when we can and quote the spread between rounds where rounds disagree. Comparisons
+with Chapter 3's kernel timings (also AC) cross two different benchmarks on different days, so we treat them as
+approximate.
 
-One more piece of provenance. The metadata of `results/e2e.json` records the working tree as `aac0e74-dirty`:
-the run used uncommitted changes, which were committed together with the results file as `8b8b894`, the commit
-this chapter's listings come from. Between `aac0e74` and `8b8b894`, `git diff` shows changes in only two source
-files: `kernels/decode_quant.metal` (the vectorized code loads of bug \#21) and `ops/mla.py`. Neither touches the
-`stock`, `fp16` or `no_attn` paths. Whether the `int8` and `k8v4` timings were taken with or without the vectorized
-loads is not recorded; `PROGRESS.md` (bug \#21) records no measurable change from them on this model's shape.
+One more piece of provenance. The metadata of `results/e2e.json` records the working tree as `9057d84-dirty`.
+Between `8b8b894`, the commit this chapter's listings come from, and `9057d84`, `git diff` shows no change under
+`src/` and none in `bench/e2e.py` or `bench/harness.py`; the uncommitted change is the quiet-machine check added
+to `bench/harness.py`, which runs before the benchmark and records the load in the metadata. So the re-run timed
+exactly the code of this chapter's listings, including the vectorized code loads of bug \#21 in the `int8` and
+`k8v4` kernels. (The first, battery run was taken from a working tree recorded as `aac0e74-dirty`, for which
+that last point was not recorded.)
 
 == How the benchmark measures a decode step <sec:e2e3-method>
 
@@ -110,7 +115,7 @@ and `fp16`.
   image("../../results/plots/m7_tokens_per_s.svg", width: 92%),
   caption: [Decode speed of Qwen2.5-1.5B-Instruct-4bit, one sequence ($B = 1$), greedy decoding, against the
     number of tokens already in the KV cache (log scale). Each point is $1 \/ $(median step time); medians of
-    2 interleaved rounds of 64 steps. On battery power. Data: `results/e2e.json`.],
+    2 interleaved rounds of 64 steps. AC power, quiet machine. Data: `results/e2e.json`.],
 ) <fig:e2e3-tokens>
 
 #figure(
@@ -119,25 +124,26 @@ and `fp16`.
     (auto, auto, auto, auto, auto, auto),
     align: (right, right, right, right, right, right),
     table.header([$L$], [`stock`], [`fp16` (ours)], [`int8` (ours)], [`k8v4` (ours)], [`no_attn`]),
-    [512], [13.56 / 73.8], [14.31 / 69.9], [16.32 / 61.3], [17.22 / 58.1], [12.69 / 78.8],
-    [2048], [14.57 / 68.7], [14.92 / 67.0], [16.99 / 58.9], [17.66 / 56.6], [11.84 / 84.4],
-    [8192], [16.42 / 60.9], [18.44 / 54.2], [20.97 / 47.7], [20.92 / 47.8], [12.60 / 79.4],
-    [16384], [20.12 / 49.7], [21.74 / 46.0], [24.39 / 41.0], [24.96 / 40.1], [13.04 / 76.7],
+    [512], [14.16 / 70.6], [14.11 / 70.9], [16.95 / 59.0], [17.03 / 58.7], [11.76 / 85.0],
+    [2048], [14.84 / 67.4], [15.24 / 65.6], [17.17 / 58.2], [17.55 / 57.0], [10.79 / 92.6],
+    [8192], [16.95 / 59.0], [18.62 / 53.7], [20.48 / 48.8], [21.47 / 46.6], [10.87 / 92.0],
+    [16384], [19.92 / 50.2], [22.14 / 45.2], [24.33 / 41.1], [25.14 / 39.8], [11.19 / 89.4],
   ),
   caption: [The data of @fig:e2e3-tokens: median step time in ms / tokens per second (tok/s), `results/e2e.json`.
     A step time $T$ in seconds gives $1 \/ T$ tok/s; for example the unrounded stock median at 512 tokens,
-    0.013556 s, gives $1 \/ 0.013556 = 73.8$.],
+    0.014160 s, gives $1 \/ 0.014160 = 70.6$.],
 ) <tab:e2e3-tokens>
 
 @fig:e2e3-tokens and @tab:e2e3-tokens hold four observations.
 
-*1. Decode slows down as the context grows, for every kind that does attention.* Stock mlx-lm goes from 73.8 tok/s
-at 512 tokens to 49.7 tok/s at 16384: the step time grows from 13.56 to 20.12 ms, by 6.56 ms. The `no_attn` line,
-by contrast, is roughly flat (11.84–13.04 ms per step): without attention, nothing in a decode step depends on how
+*1. Decode slows down as the context grows, for every kind that does attention.* Stock mlx-lm goes from 70.6 tok/s
+at 512 tokens to 50.2 tok/s at 16384: the step time grows from 14.16 to 19.92 ms, by 5.76 ms. The `no_attn` line,
+by contrast, is roughly flat (10.79–11.76 ms per step): without attention, nothing in a decode step depends on how
 long the context is. The growth of every other line is the cost of reading a longer KV cache, which is the
 roofline story of Chapter 2 seen from the outside.
 
-*2. Our fp16 path is slower than stock at every length.* @tab:e2e3-gap computes the gap.
+*2. Our fp16 path ties stock at 512 tokens and is slower at every longer length, increasingly so.*
+@tab:e2e3-gap computes the gap.
 
 #figure(
   placement: auto,
@@ -146,28 +152,35 @@ roofline story of Chapter 2 seen from the outside.
     align: (right, right, right, right, right, right),
     table.header([$L$], [$T_"fp16" \/ T_"stock"$], [tok/s lost], [$Delta T$ (ms)], [$Delta T$ range (ms)],
       [$Delta T \/ 28$ (µs)]),
-    [512], [1.055], [5.2%], [0.75], [0.66–0.84], [26.8],
-    [2048], [1.024], [2.4%], [0.35], [0.32–0.38], [12.6],
-    [8192], [1.123], [11.0%], [2.02], [1.72–2.33], [72.2],
-    [16384], [1.080], [7.4%], [1.61], [1.49–1.73], [57.6],
+    [512], [0.997], [−0.3%], [−0.05], [−0.46–0.37], [−1.7],
+    [2048], [1.027], [2.7%], [0.41], [0.28–0.53], [14.5],
+    [8192], [1.098], [8.9%], [1.66], [1.33–1.99], [59.4],
+    [16384], [1.112], [10.0%], [2.22], [0.75–3.69], [79.3],
   ),
   caption: [Our fp16 path against stock mlx-lm. $Delta T = T_"fp16" - T_"stock"$ from the medians; the range
     pairs the two round medians of each kind in the most and least favourable way (smallest `fp16` minus largest
-    `stock`, and the reverse). "tok/s lost" is $1 - T_"stock" \/ T_"fp16"$. Last column: per layer.],
+    `stock`, and the reverse). "tok/s lost" is $1 - T_"stock" \/ T_"fp16"$; negative means ours was faster. Last
+    column: per layer.],
 ) <tab:e2e3-gap>
 
-Let us check one row by hand. At $L = 8192$: $T_"fp16" \/ T_"stock" = 18.442 \/ 16.419 = 1.123$, so a step takes
-12.3% longer; in tokens per second, $54.22 \/ 60.90 = 0.890$, an 11.0% loss. (The two percentages differ because
-$1 \/ 1.123 = 0.890$: "12.3% slower" in time is "11.0% fewer" in rate.) The round medians were 18.153 and 18.732 ms
-for `fp16` and 16.436 and 16.403 ms for `stock`, so the gap lies between $18.153 - 16.436 = 1.72$ and
-$18.732 - 16.403 = 2.33$ ms however we pair the rounds. Every range in @tab:e2e3-gap excludes zero: the fp16 path
-is slower by 2.4–11.0% in tokens per second, and the noise between rounds does not explain it away.
+Let us check one row by hand. At $L = 8192$: $T_"fp16" \/ T_"stock" = 18.616 \/ 16.954 = 1.098$, so a step takes
+9.8% longer; in tokens per second, $53.72 \/ 58.98 = 0.911$, an 8.9% loss. (The two percentages differ because
+$1 \/ 1.098 = 0.911$: "9.8% slower" in time is "8.9% fewer" in rate.) The round medians were 18.908 and 18.324 ms
+for `fp16` and 16.916 and 16.992 ms for `stock`, so the gap lies between $18.324 - 16.992 = 1.33$ and
+$18.908 - 16.916 = 1.99$ ms however we pair the rounds. At 2048, 8192 and 16384 tokens the range excludes zero:
+the fp16 path is slower by 2.7–10.0% in tokens per second, the gap grows with the context, and the noise between
+rounds does not explain it away. At 512 tokens it does: the medians differ by 0.05 ms *in our favour*, while the
+two `stock` rounds alone differ by 0.68 ms, so the two paths are indistinguishable there. (The first, battery run
+had put our path 5.5% behind at 512 tokens; that difference did not survive the re-run.) The 2048-token gap was
+also measured a second way, as an interleaved A/B ratio in five separate sessions (@sec:ab-sessions): our fp16
+path took 1.026 times stock's step time (median of the five session medians; sessions 1.025–1.030), slower in
+every session — the same 2.6–2.7% as @tab:e2e3-gap.
 
-*3. The quantized caches are slower still* — by 10.9–12.4% (`int8`) and 11.9–16.9% (`k8v4`) in tok/s relative to our own
-fp16 path, at every length (@sec:e2e3-quant).
+*3. The quantized caches are slower still* — by 9.0–16.8% (`int8`) and 12.0–17.1% (`k8v4`) in tok/s relative to
+our own fp16 path, at every length (@sec:e2e3-quant).
 
 *4. Nothing beats `no_attn`.* That line is an upper bound on what any attention kernel could deliver in this
-model: a kernel that took zero time would still leave an 11.8–13.0 ms step. We return to this bound in
+model: a kernel that took zero time would still leave a 10.8–11.8 ms step. We return to this bound in
 @sec:e2e3-2x.
 
 == Why is our fp16 path slower? What the evidence says <sec:e2e3-why>
@@ -192,25 +205,26 @@ $L = 2048$ is version 1 (exactly 2048 keys), so for that length we take the vers
     align: (right, right, center, right, right, right, right, right),
     table.header([$L$], [SDPA (µs)], [ours], [ours (µs)], [ratio], [$28 times$ diff (ms)],
       [e2e $Delta T$ (ms)], [explained]),
-    [512], [42.3], [v1], [51.8], [1.22], [0.27], [0.75], [35%],
-    [2048], [65.0], [v6], [79.7], [1.23], [0.41], [0.35], [117%],
-    [8192], [148.3], [v6], [168.0], [1.13], [0.55], [2.02], [27%],
-    [16384], [260.9], [v6], [283.3], [1.09], [0.63], [1.61], [39%],
+    [512], [42.3], [v1], [51.8], [1.22], [0.27], [−0.05], [—],
+    [2048], [65.0], [v6], [79.7], [1.23], [0.41], [0.41], [101%],
+    [8192], [148.3], [v6], [168.0], [1.13], [0.55], [1.66], [33%],
+    [16384], [260.9], [v6], [283.3], [1.09], [0.63], [2.22], [28%],
   ),
   caption: [Kernel-level timings on the Qwen2.5-1.5B shape (`results/decode_flash.json`, `qwen2.5-1.5b`, batched
     mode, median of 3 rounds; AC power) against the end-to-end gap of @tab:e2e3-gap. "ours" is the kernel the
     model runs at that length: the `auto` row at 512, 8192 and 16384 (version 1, 6 and 6) and the
     `v6_split_gqa_tg_vec` row at 2048. "$28 times$ diff" is $28 times ("ours" - "SDPA")$: what the slower kernel
-    alone would add to a step of 28 layers.],
+    alone would add to a step of 28 layers. At 512 tokens there is no measurable end-to-end gap to explain.],
 ) <tab:e2e3-kernel>
 
 The arithmetic for the first row: $51.8 - 42.3 = 9.5$ µs per call, $28 times 9.5 = 266$ µs $approx 0.27$ ms per
-step, and $0.266 \/ 0.750 = 35%$ of the measured gap. At 2048 tokens, version 6's excess over SDPA,
-$79.7 - 65.0 = 14.7$ µs per call, would add $28 times 14.7 = 0.41$ ms per step — *more* than the 0.35 ms measured
-(range 0.32–0.38 ms): the kernel-level difference overshoots the end-to-end gap. Given that the two files were
-measured on different days and power sources, the honest reading is that at 2048 tokens the kernel can account
-for all of the gap, and the comparison is not precise enough to say more. At 512, 8192 and 16384 tokens it
-accounts for only 27–39%.
+step. The measured gap at 512 tokens is $-0.05$ ms with a range of $-0.46$ to $0.37$ ms, which contains 0.27: the
+rounds cannot tell a step 0.27 ms slower from no difference at all, so at this length there is nothing to
+attribute. At 2048 tokens, version 6's excess over SDPA, $79.7 - 65.0 = 14.7$ µs per call, would add
+$28 times 14.7 = 0.41$ ms per step — the same as the 0.41 ms measured (range 0.28–0.53 ms): the kernel-level
+difference accounts for the whole end-to-end gap. Since the two files come from different benchmarks on
+different days, "the whole gap, within the precision of the comparison" is the honest reading. At 8192 and 16384
+tokens it accounts for only 33% and 28%.
 
 #key-idea[
   *Kernel-level and end-to-end speed are different quantities.* A kernel-level ratio compares two kernels on the
@@ -219,8 +233,8 @@ accounts for only 27–39%.
   laid out — is also part of the cost. Measure both; the difference between them is information.
 ]
 
-*Candidate 2: something outside the kernel costs us time.* At three of four lengths, between 61% and 73% of the
-gap is not explained by kernel time as measured in Chapter 3. We have *not* measured where it goes, and we will not
+*Candidate 2: something outside the kernel costs us time.* At the two longest lengths, 67% and 72% of the gap is
+not explained by kernel time as measured in Chapter 3. We have *not* measured where it goes, and we will not
 pretend otherwise. What we can say from the code and the data is this:
 
 - Each of our calls runs more Python than the stock call before the GPU sees any work: `decode_attention` checks
@@ -232,21 +246,25 @@ pretend otherwise. What we can say from the code and the data is this:
   of our installation contains kernels named `sdpa_vector_2pass_1` and `sdpa_vector_2pass_2` — which, according to
   MLX's source, it selects for long key sequences. We did not check at which length MLX 0.32.4 switches, so we
   cannot say at which of our lengths the two paths differ in launches.
-- The unexplained part is not constant: from @tab:e2e3-kernel it is $0.75 - 0.27 = 0.48$ ms at 512 tokens,
-  $0.35 - 0.41 = -0.06$ ms at 2048, $2.02 - 0.55 = 1.47$ ms at 8192 and $1.61 - 0.63 = 0.98$ ms at 16384. A pure
-  per-call overhead cannot produce that shape, and two rounds per point on battery power cannot resolve it either.
+- The unexplained part is not constant: from @tab:e2e3-kernel it is $-0.05 - 0.27 = -0.31$ ms at 512 tokens
+  (inside the noise), $0.41 - 0.41 approx 0$ ms at 2048, $1.66 - 0.55 = 1.11$ ms at 8192 and $2.22 - 0.63 = 1.59$ ms
+  at 16384. It is zero within the noise at the two short lengths and *grows with the context* at the two long
+  ones. A per-call overhead that does not depend on $L$ cannot produce that shape. (The 16384-token value is the
+  least certain: its `stock` rounds differ by 2.23 ms, so its gap ranges from 0.75 to 3.69 ms.)
 - The kernel in `e2e.json` is not byte-for-byte the kernel of `decode_flash.json`: Milestone 7 added the `cap`
   stride (the cache is read inside a larger preallocated buffer, #_sec("How mlx-lm")), and the context length
-  in the model grows from $L + 1$ to $L + 64$ during the 64 timed steps. Neither should change the time much, but
-  neither was measured.
+  in the model grows from $L + 1$ to $L + 64$ during the 64 timed steps. Inside the model, the 868.5 MB of
+  weights also stream through the memory system between two attention calls, which a kernel benchmark that calls
+  attention back to back never sees. Each of these could cost time in proportion to $L$ — the shape the data
+  show — but none of them was measured.
 
-So our honest conclusion is: *the kernel-level gap explains part of the end-to-end gap — all of it, within the
-precision of the comparison, at 2048 tokens, about a third elsewhere — and the rest is unattributed.* Exercise 11
-asks you to design the experiment that would attribute it.
+So our honest conclusion is: *the kernel-level gap explains the end-to-end gap at 2048 tokens and about 30% of it
+at 8192 and 16384; at 512 tokens there is no measurable gap. The rest is unattributed, and it grows with the
+context.* Exercise 11 asks you to design the experiment that would attribute it.
 
 #pitfall[
-  *Do not explain a gap with the first plausible story.* "Python overhead" is plausible and probably part of the
-  answer, but it predicts a constant cost per step, and the data do not show one. A hypothesis must predict the
+  *Do not explain a gap with the first plausible story.* "Python overhead" is plausible and perhaps part of the
+  answer, but it predicts a constant cost per step, and the data show a cost that grows with the context. A hypothesis must predict the
   *shape* of the data, not only its sign — the same discipline as bug \#7 (Chapter 0), where the cheap hypothesis
   was tested, failed, and was recorded as failed.
 ]
@@ -296,12 +314,14 @@ Chapter 5 found that the fused-dequantize kernel was not faster than fp16 versio
 though it reads fewer bytes, because at these shapes the kernel's time is set by per-key work, not by bytes
 (bug \#21). End to end, the quantized caches are slower still, by these amounts per step:
 $
-  T_"int8" - T_"fp16" = 2.02, thick 2.07, thick 2.53, thick 2.66 "ms" quad "at" L = 512, 2048, 8192, 16384.
+  T_"int8" - T_"fp16" = 2.84, thick 1.93, thick 1.86, thick 2.19 "ms" quad "at" L = 512, 2048, 8192, 16384.
 $
-Notice the shape: a large part that does not depend on $L$ and a small part that grows with it. Fitting a straight
-line through the two end points by hand: the slope is $(2.660 - 2.019) \/ (16384 - 512) = 0.641 \/ 15872$ ms per
-token $approx 40$ ns per token, and the intercept is $2.019 - 512 dot 0.0000404 approx 2.00$ ms. So roughly 2 ms per
-step — 71 µs per layer — is spent on something whose cost does not depend on the context length.
+Notice the shape: about 2 ms at every length, with no clear growth in $L$. The 512-token value is the least
+reliable — its two `int8` rounds measured 16.296 and 17.611 ms, 1.31 ms apart — so we fit a straight line by hand
+through the 2048 and 16384 points instead: the slope is $(2.193 - 1.927) \/ (16384 - 2048) = 0.266 \/ 14336$ ms per
+token $approx 19$ ns per token, and the intercept is $1.927 - 2048 dot 0.0000186 approx 1.89$ ms. So roughly 2 ms per
+step — 67 µs per layer — is spent on something whose cost does not depend on the context length. (The first,
+battery run gave the same picture, an intercept of about 2.00 ms, from its end points.)
 
 An attention kernel's cost grows with $L$. What does not? The *quantize-on-append* step, which runs once per layer
 per token whatever the context length:
@@ -334,12 +354,13 @@ kernel (the slope) *plus* quantize-on-append (the intercept). The match is evide
 `append` in isolation.
 
 #check[
-  The `k8v4` step at 512 tokens (17.22 ms) is slower than `int8` (16.32 ms), yet `k8v4` stores fewer bytes. Using
-  the two round medians of `k8v4` at 512 tokens (17.616 and 16.818 ms) and of `int8` (16.280 and 16.370 ms), is
-  the difference larger than the noise between rounds? (Answer: the `k8v4` rounds differ by 0.80 ms, the
-  difference of medians is 0.89 ms, and the smallest `k8v4` round minus the largest `int8` round is
-  $16.818 - 16.370 = 0.45$ ms > 0; so yes, `k8v4` was slower in both rounds — but with only two rounds, the size
-  of the gap is uncertain.)
+  The `k8v4` step at 512 tokens (17.03 ms) is slower than `int8` (16.95 ms), yet `k8v4` stores fewer bytes. Using
+  the two round medians of `k8v4` at 512 tokens (16.698 and 17.355 ms) and of `int8` (16.296 and 17.611 ms), is
+  the difference larger than the noise between rounds? (Answer: no. The difference of medians is 0.07 ms, while
+  the `int8` rounds alone differ by 1.31 ms. Pairing the rounds, the smallest `k8v4` round minus the largest
+  `int8` round is $16.698 - 17.611 = -0.91$ ms and the largest minus the smallest is $17.355 - 16.296 = 1.06$ ms:
+  the range contains zero, so two rounds cannot say which is faster. The first, battery run had `k8v4` slower in
+  both rounds, by 0.45 ms at least; the re-run shows how little two rounds can settle.)
 ]
 
 == Measuring $f$ <sec:e2e3-f>
@@ -369,52 +390,60 @@ def attention_share(d: dict) -> None:
   placement: auto,
   image("../../results/plots/m7_attention_share.svg", width: 84%),
   caption: [Attention's share $f$ of a decode step, @eq:e2e3-f, for stock mlx-lm and for our fp16 path, from the
-    median step times of `results/e2e.json`. On battery power; see @tab:e2e3-f for the spread between rounds.],
+    median step times of `results/e2e.json` (AC power). See @tab:e2e3-f for the spread between rounds.],
 ) <fig:e2e3-share>
 
 #figure(
   placement: auto,
   _tbl(
-    (auto, auto, auto, auto, auto, auto),
-    align: (right, right, right, right, right, right),
-    table.header([$L$], [$T_"no_attn"$ rounds (ms)], [$f_"stock"$], [$f_"stock"$ range], [$f_"fp16"$],
-      [$T_"attn, stock" \/ 28$ (µs)]),
-    [512], [12.72, 12.66], [6.4%], [6.2–6.6%], [11.3%], [31.0],
-    [2048], [10.96, 12.72], [18.7%], [12.7–24.7%], [20.6%], [97.3],
-    [8192], [12.73, 12.47], [23.3%], [22.5–24.0%], [31.7%], [136.4],
-    [16384], [13.94, 12.14], [35.2%], [30.7–39.7%], [40.0%], [253.0],
+    (auto, auto, auto, auto, auto, auto, auto),
+    align: (right, right, right, right, right, right, right),
+    table.header([$L$], [$T_"stock"$ rounds (ms)], [$T_"no_attn"$ rounds (ms)], [$f_"stock"$], [$f_"stock"$ range],
+      [$f_"fp16"$], [$T_"attn, stock" \/ 28$ (µs)]),
+    [512], [13.82, 14.50], [12.57, 10.96], [16.9%], [9.0–24.4%], [16.7%], [85.6],
+    [2048], [14.83, 14.85], [10.79, 10.79], [27.3%], [27.2–27.3%], [29.2%], [144.4],
+    [8192], [16.92, 16.99], [10.77, 10.97], [35.9%], [35.2–36.6%], [41.6%], [217.4],
+    [16384], [18.81, 21.03], [11.20, 11.17], [43.8%], [40.4–46.9%], [49.5%], [311.8],
   ),
-  caption: [The attention share. "Range" recomputes $f_"stock"$ with each of the two `no_attn` round medians in
-    place of their median. Last column: the attention time per layer implied by $T_"stock" - T_"no_attn"$.],
+  caption: [The attention share. "Range" recomputes $f_"stock"$ for each of the four pairings of a `stock` round
+    median with a `no_attn` round median. Last column: the attention time per layer implied by
+    $T_"stock" - T_"no_attn"$.],
 ) <tab:e2e3-f>
 
-A worked example at 16384 tokens: $T_"stock" = 20.123$ ms and $T_"no_attn" = 13.038$ ms, so
-$T_"attn" = 7.085$ ms and $f = 7.085 \/ 20.123 = 0.352$. Attention is about a third of a step at 16384 tokens and
-a sixteenth at 512. This is the number that #_sec("Motivation") used to motivate the chapter, now with its error
-bars.
+A worked example at 16384 tokens: $T_"stock" = 19.918$ ms and $T_"no_attn" = 11.187$ ms, so
+$T_"attn" = 8.731$ ms and $f = 8.731 \/ 19.918 = 0.438$. Attention is over two fifths of a step at 16384 tokens
+and about a sixth at 512. This is the number that #_sec("Motivation") used to motivate the chapter, now with its
+error bars.
 
-Two remarks on reliability. First, look at the `no_attn` rounds at 2048 and 16384 tokens: they differ by 1.76 and
-1.79 ms. Since $f$ is computed from a *difference* of two step times, that noise lands in full on the numerator,
-and at 2048 tokens the range of $f_"stock"$ is 12.7–24.7% — the median 18.7% should be read as "somewhere around a
-fifth". This is the price of two rounds on battery. Second, a sanity check that the subtraction measures what we
-think: the last column of @tab:e2e3-f divides $T_"attn"$ among the 28 layers. At 8192 and 16384 tokens this gives
-136.4 and 253.0 µs per layer, close to the 148.3 and 260.9 µs that Chapter 3 measured for SDPA alone on this shape
-(@tab:e2e3-kernel). Two different experiments, on different days and power sources, agree to within 10% at the long
-lengths where attention is big enough to measure by subtraction. At 512 and 2048 tokens they do not agree well
-(31.0 vs 42.3 µs; 97.3 vs 65.0 µs), which is what the noise in $T_"no_attn"$ leads us to expect.
+Two remarks on reliability. First, look at the rounds at the two ends: at 512 tokens the `no_attn` rounds differ
+by 1.62 ms, and at 16384 tokens the `stock` rounds differ by 2.23 ms. Since $f$ is computed from a *difference* of
+two step times, that noise lands in full on the numerator, and at 512 tokens the range of $f_"stock"$ is
+9.0–24.4% — the median 16.9% should be read as "somewhere between a tenth and a quarter". At 2048 and 8192 tokens
+the rounds agree and the range is at most 1.5 percentage points wide. AC power and a quiet machine did not remove
+this noise; only more rounds can narrow it. Second, a sanity check on what the subtraction measures: the last
+column of @tab:e2e3-f divides $T_"attn"$ among the 28 layers and can be set beside the time Chapter 3 measured for
+SDPA alone on this shape (@tab:e2e3-kernel). The subtraction is larger at every length: 85.6 against 42.3 µs at
+512 tokens and 144.4 against 65.0 µs at 2048 (about twice), 217.4 against 148.3 µs at 8192 (47% more) and 311.8
+against 260.9 µs at 16384 (20% more). So attention costs more inside the model than in a kernel benchmark that
+calls it back to back; relative to the kernel time, the excess is largest at short context and smallest at
+the longest. (The battery run seemed
+to agree within 10% at the long lengths; that agreement came from its too-slow `no_attn` rows.) Part of the excess
+is per call — the Python wrapper and launches that a batched benchmark amortizes — and part grows with $L$, the
+same shape as the unattributed gap of @sec:e2e3-why; we did not measure either part. The subtraction still
+measures what Amdahl's law needs: how much of the step removing attention would save.
 
 == What a 2× faster attention kernel would buy <sec:e2e3-2x>
 
 Take stock mlx-lm as the baseline and imagine replacing SDPA by a kernel twice as fast ($s = 2$). By
-@eq:e2e3-amdahl, at 512 tokens with $f = 0.064$:
+@eq:e2e3-amdahl, at 512 tokens with $f = 0.169$:
 $
-  S = 1 / (0.936 + 0.064 \/ 2) = 1 / (0.936 + 0.032) = 1 / 0.968 = 1.033.
+  S = 1 / (0.831 + 0.169 \/ 2) = 1 / (0.831 + 0.0845) = 1 / 0.9155 = 1.092.
 $
-At 16384 tokens with $f = 0.352$:
+At 16384 tokens with $f = 0.438$:
 $
-  S = 1 / (0.648 + 0.352 \/ 2) = 1 / (0.648 + 0.176) = 1 / 0.824 = 1.214.
+  S = 1 / (0.562 + 0.438 \/ 2) = 1 / (0.562 + 0.219) = 1 / 0.781 = 1.280.
 $
-The same kernel improvement is worth 3.3% of decode speed at 512 tokens and 21.4% at 16384 tokens.
+The same kernel improvement is worth 9.2% of decode speed at 512 tokens and 28% at 16384 tokens.
 @tab:e2e3-amdahl adds the other lengths, a 4× faster kernel, and the ceiling.
 
 #figure(
@@ -424,19 +453,20 @@ The same kernel improvement is worth 3.3% of decode speed at 512 tokens and 21.4
     align: (right, right, right, right, right, right),
     table.header([$L$], [$f_"stock"$], [$S(s = 2)$], [$S(s = 4)$], [ceiling $1 \/ (1 - f)$],
       [$s$ needed for $S = 1.1$]),
-    [512], [0.064], [1.033], [1.050], [1.068], [impossible],
-    [2048], [0.187], [1.103], [1.163], [1.230], [1.95],
-    [8192], [0.233], [1.132], [1.211], [1.303], [1.64],
-    [16384], [0.352], [1.214], [1.359], [1.543], [1.35],
+    [512], [0.169], [1.092], [1.145], [1.204], [2.16],
+    [2048], [0.273], [1.158], [1.257], [1.375], [1.50],
+    [8192], [0.359], [1.219], [1.368], [1.560], [1.34],
+    [16384], [0.438], [1.281], [1.490], [1.781], [1.26],
   ),
   caption: [Amdahl's law, @eq:e2e3-amdahl and @eq:e2e3-inverse, with $f$ from @tab:e2e3-f (stock). Values use the
-    unrounded $f$; at 2048 tokens the wide range of $f$ makes every entry of that row uncertain.],
+    unrounded $f$; at 512 tokens the wide range of $f$ (9.0–24.4%) makes every entry of that row uncertain.],
 ) <tab:e2e3-amdahl>
 
 Read the last column with @eq:e2e3-inverse. For a 10% faster model at 512 tokens we would need
-$1 \/ 1.1 = 0.909 > 1 - f = 0.936$ — which is false, so no attention kernel can do it; even an infinitely fast one
-gives only 6.8%. At 16384 tokens, $s = 0.352 \/ (0.909 - 0.648) = 0.352 \/ 0.261 = 1.35$: a kernel 35% faster than
-SDPA would do.
+$s = 0.169 \/ (0.909 - 0.831) = 0.169 \/ 0.078 = 2.2$: a kernel more than twice as fast as SDPA, and even an
+infinitely fast one would give only 20%. With the ends of the range of $f$ at 512 tokens the answer runs from
+"impossible" to about 1.6 (Exercise 5) — which shows how much a decision can hang on two noisy rounds. At 16384
+tokens, $s = 0.438 \/ (0.909 - 0.562) = 0.438 \/ 0.347 = 1.26$: a kernel 26% faster than SDPA would do.
 
 #key-idea[
   *Optimize where the time is.* At short contexts, a decode step of this model is dominated by everything except
@@ -449,31 +479,38 @@ SDPA would do.
 
 Amdahl's law also runs backwards: it *predicts* the end-to-end effect of a kernel that is slower ($s < 1$). Write
 $r = t_"ours" \/ t_"SDPA" = 1 \/ s$ for the kernel-level time ratio of @tab:e2e3-kernel. Then
-$T' \/ T = (1 - f) + f r$. At 16384 tokens, $r = 283.3 \/ 260.9 = 1.086$ and $f = 0.352$:
+$T' \/ T = (1 - f) + f r$. At 16384 tokens, $r = 283.3 \/ 260.9 = 1.086$ and $f = 0.438$:
 $
-  T' / T = 0.648 + 0.352 dot 1.086 = 0.648 + 0.382 = 1.030.
+  T' / T = 0.562 + 0.438 dot 1.086 = 0.562 + 0.476 = 1.038.
 $
-Amdahl predicts our fp16 path to take 3.0% longer per step than stock. It measured 8.0% (@tab:e2e3-gap). At 2048
-tokens, with version 6's $r = 79.7 \/ 65.0 = 1.227$ and $f = 0.187$, the prediction is
-$0.813 + 0.187 dot 1.227 = 1.042$, 4.2%, against a measured 2.4% — an overshoot, like the one in @tab:e2e3-kernel,
-and not a certain one: with the range of $f$ at 2048 tokens (12.7–24.7%) the prediction spans 2.9–5.6%. At 512 and
-8192 tokens (Exercise 7 asks you to compute them) the predictions fall well short of the measured 5.5% and 12.3%.
-The law is not wrong; its assumption is. It assumes our integration changes *only* the time of the kernel. At 2048
-tokens the data are consistent with that assumption; at the other three lengths, something else in our attention
-path costs time — the same conclusion that @sec:e2e3-why reached by subtraction, reached here from the other side.
+Amdahl predicts our fp16 path to take 3.8% longer per step than stock. It measured 11.2% (@tab:e2e3-gap). At 2048
+tokens, with version 6's $r = 79.7 \/ 65.0 = 1.226$ and $f = 0.273$, the prediction is
+$0.727 + 0.273 dot 1.226 = 1.062$, 6.2%, against a measured 2.7% — an *overshoot*, although the direct comparison
+of @tab:e2e3-kernel matched the gap at this length exactly. The two methods disagree because Amdahl multiplies
+all of $T_"attn"$ by $r$, and $T_"attn"$ measured by subtraction (144.4 µs per layer) is more than twice SDPA's
+kernel time (65.0 µs): much of attention's time in the model is per-call cost that our path and stock pay alike,
+not kernel time that grows by the factor $r$. At 512 and 8192 tokens (Exercise 7 asks you to compute them) the
+prediction overshoots the measured $-0.3%$ and falls short of the measured 9.8%. The law is not wrong; its
+assumptions are. It assumes that all of $T_"attn"$ is kernel time and that our integration changes *only* the
+time of the kernel. At short contexts the first assumption fails and the law overshoots; at long contexts the
+second fails and it falls short — something else in our attention path costs time that grows with $L$, the same
+conclusion that @sec:e2e3-why reached by subtraction, reached here from the other side.
 
 Keep the scale of all this in mind. Chapter 3's best result for this shape was version 6 at
-$L = 32768$: 69.5 GB/s, 1.008 times SDPA's bandwidth (`decode_flash.json`, summary). Even if that 0.8% advantage
-carried over to the model, @eq:e2e3-amdahl with $f approx 0.35$ would turn it into
-$1 \/ (0.65 + 0.35 \/ 1.008) = 1.003$ — a 0.3% faster model. A kernel that ties a well-tuned library kernel buys
+$L = 32768$: 69.5 GB/s, 1.008 times SDPA's bandwidth (`decode_flash.json`, summary). Measured again as an
+interleaved A/B ratio in five sessions (@sec:ab-sessions; $L = 32768$, $B = 1$, batched timing), version 6 took
+0.978 of SDPA's time on this shape (sessions 0.942–0.989), faster in every session: an advantage of about 2%. Even
+if that carried over to the model, @eq:e2e3-amdahl with $f approx 0.44$ (the share at 16384 tokens, the longest
+we measured) would turn it into $1 \/ (0.562 + 0.438 dot 0.978) = 1.010$ — a 1% faster model; with Chapter 3's
+0.8%, $1 \/ (0.562 + 0.438 \/ 1.008) = 1.003$. A kernel that ties a well-tuned library kernel buys
 nothing end to end; the value of this project's kernels lies elsewhere — in what we learned building them, and in
 the features SDPA does not have (paging, quantized caches, MLA).
 
 #check[
   (a) Using @eq:e2e3-ceiling, what is the largest end-to-end speedup any attention kernel could give stock mlx-lm
-  at 8192 tokens? (b) Our fp16 path's attention share at 8192 tokens is 31.7%, larger than stock's 23.3%. Does a
+  at 8192 tokens? (b) Our fp16 path's attention share at 8192 tokens is 41.6%, larger than stock's 35.9%. Does a
   larger $f$ mean our path has *more* to gain from a faster kernel, and is that good news? (Answers: (a)
-  $1 \/ (1 - 0.233) = 1.30$. (b) Yes, more to gain, but only because our attention is slower: $f$ grew because
+  $1 \/ (1 - 0.359) = 1.56$. (b) Yes, more to gain, but only because our attention is slower: $f$ grew because
   $T_"attn"$ grew, not because the rest shrank. A larger share is an opportunity, never an achievement.)
 ]
 
@@ -500,11 +537,11 @@ the integration explains. The second is new.
 
 #bug(
   [Bug \#22 — the quantized caches are slower end to end, although they read fewer bytes],
-  [`int8` and `k8v4` were 10.9–16.9% slower in tokens per second than our own fp16 path at every measured length
+  [`int8` and `k8v4` gave 9.0–17.1% fewer tokens per second than our own fp16 path at every measured length
    (@tab:e2e3-tokens), although their caches hold only 56.25% and 43.75% of the fp16 bytes.],
   [Two causes, separated by their shape in $L$ (@sec:e2e3-quant). The per-step gap of `int8` over `fp16` is
-   2.02–2.66 ms, and a straight line through its end points has an intercept of about 2.00 ms that does not depend
-   on $L$. Quantize-on-append (@lst:e2e3-append) runs about eight small MLX operations per layer per token
+   1.86–2.84 ms with no clear trend in $L$, and a straight line through its 2048- and 16384-token points has an
+   intercept of about 1.89 ms that does not depend on $L$. Quantize-on-append (@lst:e2e3-append) runs about eight small MLX operations per layer per token
    (`PROGRESS.md`), each a launch-latency-bound kernel on 256 elements, for K and V in 28 layers — a fixed cost
    per step. The small slope is the kernel-level per-key cost of bug \#21: the fused-dequantize kernel is not
    bandwidth-bound on this shape, so reading fewer bytes does not make it faster.],
@@ -538,16 +575,18 @@ section looks back over the whole log in `PROGRESS.md`: what worked, what did no
     [3. Flash-decoding], [Online softmax, split-K, GQA sharing, the register cliff, compile-time loops. Version 6
       reached 81.2, 69.5 and 85.9 GB/s at $L = 32768$ on the three model shapes, 1.055, 1.008 and 1.053 times
       SDPA (`decode_flash.json`).],
-    [4. Paged KV cache], [Block tables, reference counts, copy-on-write; a cheap indirection in the kernel.],
+    [4. Paged KV cache], [Block tables, reference counts, copy-on-write; a cheap indirection in the kernel (at
+      $L = 32768$, block size 16: 0.8% on Llama-3-8B and 6.6% on Qwen2.5-1.5B in the A/B sessions of
+      @sec:ab-sessions).],
     [5. Quantized cache], [Group-wise int8/int4 with fused dequantization; keys have outlier channels (layer 0: the
       largest channel's maximum is 71.9 times the median channel's for K, 3.8 times for V,
       `kv_quant_quality.json`), so 8-bit keys with 4-bit values.],
     [6. MLA], [Weight absorption turns a memory-bound operation compute-bound; the matrix unit (8×8 MMA).],
     [7. Integration], [Our kernels inside mlx-lm: same text, perplexity 22.596 vs 22.593, top-1 agreement 99.6%;
-      2.4–11.0% fewer tokens per second than stock.],
+      level with stock at 512 tokens, 2.7–10.0% fewer tokens per second at 2048–16384.],
   ),
   caption: [The project in one table. Numbers only where `results/decode_flash.json`,
-    `results/kv_quant_quality.json` or `results/e2e.json` hold them.],
+    `results/kv_quant_quality.json`, `results/e2e.json` or `results/ab_summary.json` hold them.],
 ) <tab:e2e3-arc>
 
 One footnote to the Milestone 3 row: Llama-3-8B's 85.9 GB/s is *above* the 83.6 GB/s read roof of Chapter 0. A
@@ -573,14 +612,22 @@ Qwen shape, we knew exactly which idea to suspect.
 
 == What did not work, or not yet <sec:e2e3-not>
 
-*Quantization did not speed things up.* The quantized caches save memory and keep quality (with 8-bit keys), but
-they are slower, at kernel level (bug \#21) and end to end (bug \#22, @sec:e2e3-quant). The lesson of bug \#21 is
-the most important "negative" result of the project: compressing data speeds up only a kernel that is actually
-bandwidth-bound.
+*Quantization did not speed up this model.* The quantized caches save memory and keep quality (with 8-bit keys),
+but on the Qwen shape they are slower, at kernel level (bug \#21; in the A/B sessions of @sec:ab-sessions `int8`
+took 1.072 and `k8v4` 1.129 times the fp16 kernel's time at $L = 32768$, slower in every session) and end to end
+(bug \#22, @sec:e2e3-quant). On Llama-3-8B the same kernels took 0.801 and
+0.805 times the fp16 time, faster in every session. That contrast is the lesson of bug \#21 and the most
+important "negative" result of the project: compressing data pays only when the quantized kernel's per-row work
+stays below the fp16 kernel's time. Being at the roof makes that likely but neither guarantees nor is required
+for it (Llama-3-8B already gains 1.11–1.13 times at $L = 4096$, where its fp16 kernel is at 78% of the roof): on
+Llama-3.2-1B the fp16 kernel runs at 97.5% of the read roof at $L = 32768$, yet `int8`, `int4` and
+`k8v4` reach only 0.878–0.918 of its speed there (`decode_quant.json`; Chapter 5, section "Diagnosis: fewer bytes
+help only above the work floor").
 
 *Matching SDPA on this shape.* On the Qwen shape our kernels are slower than SDPA at every length the model ran,
 512 to 16384 tokens (1.09–1.23 times in time, @tab:e2e3-kernel); `decode_flash.json` puts `auto` ahead of SDPA on
-this shape only at 32768. At short $L$, version 1's fixed per-call costs dominate (a short decode attention is a
+this shape only at 32768. The A/B sessions confirm both ends: `auto` took 1.099 times SDPA's time at
+$L = 1024$, slower in every session, and version 6 took 0.978 times at $L = 32768$, faster in every session. At short $L$, version 1's fixed per-call costs dominate (a short decode attention is a
 few microseconds of work wrapped in fixed costs); at long $L$, per-key work keeps version 6 below the roof
 (bug \#21).
 
@@ -598,9 +645,9 @@ their own.
     (auto, 1fr, 2.4fr),
     align: (left, left, left),
     table.header([Theme], [Bugs], [Lesson]),
-    [Measurement], [\#2, \#4, \#9, \#15], [A number is a measurement of a *situation*: launch latency (\#2), power
-      and sleep state (\#4), GPU clock (\#9), other programs on the GPU (\#15). Record the situation with the
-      number; interleave what you compare.],
+    [Measurement], [\#2, \#4, \#9, \#15, \#24, \#25], [A number is a measurement of a *situation*: launch latency
+      (\#2), power and sleep state (\#4, \#25), GPU clock (\#9), other programs on the GPU (\#15), the session
+      itself (\#24). Record the situation with the number; interleave what you compare, across sessions.],
     [Hypotheses that failed], [\#7, \#10], [Test the cheap hypothesis, time the pieces before optimizing one, and
       write down what was ruled out.],
     [Resource limits], [\#3, \#6, \#12, \#14, \#16, \#17], [Memory for batched outputs (\#3); grid size (\#6);
@@ -614,21 +661,25 @@ their own.
       attribute names are part of someone else's API (\#19).],
     [Numerics], [\#20], [Measure quantization on real activations: keys and values are different kinds of data.],
   ),
-  caption: [The 23 entries of `PROGRESS.md`'s "Bugs & lessons", grouped by theme. Each appears once.],
+  caption: [The 25 entries of `PROGRESS.md`'s "Bugs & lessons", grouped by theme. Each appears once.],
 ) <tab:e2e3-bugs>
 
-If you remember one row, remember *measurement*. Four of the 23 entries are not bugs in the code at all; they are
+If you remember one row, remember *measurement*. Six of the 25 entries are not bugs in the code at all; they are
 bugs in the *experiment*. A kernel that is correct but measured in the wrong situation produces a wrong conclusion
 just as surely as a kernel with an off-by-one error, and it is harder to notice, because nothing crashes.
 
 == Honest limitations <sec:e2e3-limits>
 
-- *Battery power in Chapters 5–7.* The benchmarks of these chapters ran on battery (owner-approved, recorded in
-  every JSON's metadata). Chapters 0–4 ran on AC. Comparisons across that line, like @tab:e2e3-kernel, are rough.
+- *A first run on battery.* The benchmarks of Chapters 5–7 were first run on battery (owner-approved). They were
+  re-run on AC power on a quiet machine, and the re-runs are the cited data; the battery files are kept in
+  `results/battery-2026-11-26/`. Most rows agreed within ±10%, but not all: for this chapter the `no_attn` rows
+  were 8–17% slower on battery, enough to change the attention share and an explanation built on it
+  (#_sec("Motivation")). Every number in the book is still a single run of a benchmark, or five A/B sessions on
+  one day (@sec:ab-sessions); none was repeated on another machine.
 - *Two rounds.* The end-to-end benchmark used two interleaved rounds per point; at some points the rounds
-  disagree by over 1.7 ms (@tab:e2e3-f).
-- *fp16 path slower than stock.* 2.4–11.0% fewer tok/s at every measured length (largest at 8192 tokens), and
-  the cause is only partly attributed (@sec:e2e3-why).
+  disagree by up to 2.2 ms (@tab:e2e3-f), and at 512 tokens they cannot tell our fp16 path from stock.
+- *fp16 path slower than stock.* 2.7–10.0% fewer tok/s at 2048 to 16384 tokens, growing with the context (level
+  at 512), and the cause is only partly attributed (@sec:e2e3-why).
 - *Quantized speed.* The quantized caches are slower than fp16 at every measured length.
 - *Peak memory above the guideline.* Every run at 2048, 8192 and 16384 tokens, for every cache kind including
   `no_attn`, peaked above the project's 1.5 GB working-set guideline (@sec:e2e3-memory); swap was not
@@ -640,15 +691,151 @@ just as surely as a kernel with an off-by-one error, and it is harder to notice,
 - *Scope.* Batch size 1, decode only (prefill uses mlx-lm's own path), and two mlx-lm model families (Qwen2 and
   Llama, `PATCHED_MODULES` in `mlx_lm_patch.py`).
 
+= How sure are the headline claims? <sec:ab-sessions>
+
+Every headline of this book is a *ratio*: our kernel against a baseline, our model path against stock mlx-lm.
+Almost all of them come from one run of one benchmark: one *session*, in which a few interleaved rounds were
+taken one after another. The spread between those rounds says how much the measurement wobbles *within* a
+session. It says nothing about how much the whole session might sit above or below another one.
+
+Chapter 0 measured that second kind of spread, the *between-session variation*, and found it larger (Chapter 0,
+section “A second run, two days later”). Its bandwidth and Chapter 1 benchmarks were re-run two days later, also
+on AC, with the hot-GPU protocol that had been added in the meantime (`results/rerun-2026-11-27-ac/comparison.json`).
+The read roof moved from 83.6 to 90.4 GB/s, outside the original run's own five-round range of 82.6–87.6 GB/s. Of
+the 374 matched memory rows only 63% agreed within ±10%, and the 10th and 90th percentiles of the speed ratio
+were 0.81 and 1.12. Large transfers (at least 64 MiB, 103 rows) repeated better — median ratio 1.016, 80% within
+±10% — and small ones (below 1 MiB, 71 rows) worse, only 34% within ±10%. The battery and AC runs of this chapter
+tell the same story: most rows agreed within a few percent, and a few moved by 8–17% (#_sec("Motivation")). If a
+whole session can move by several percent, a claim such as "3% faster than SDPA" taken from one session might
+be nothing more than the luck of that session.
+
+== The interleaved A/B method <sec:ab-method>
+
+`bench/ab_sessions.py` re-measures each headline claim as an *interleaved A/B ratio*, and repeats the measurement
+in several separate sessions.
+
+*One comparison.* Both implementations get the same inputs: random fp16 tensors of a model's attention shape,
+batch $B = 1$, at $L = 32768$ (or $L = 1024$ for the short-context comparison of `auto` against SDPA). The GPU is
+heated for 1 s. Then come 15 *rounds*. In each round, A ("ours") and B (the baseline) are timed back to back with
+the harness's `time_fn`: 2 warm-up evaluations, then 10 timed evaluations, each of which runs 8 independent calls
+in one `mx.eval` (the *batched* timing mode of Chapter 3) after a 10 ms burst of GPU heat; the round's time for each
+side is the median per call. The order *alternates*: ours first in even rounds, the baseline first in odd ones.
+Each round yields one ratio,
+$
+  rho = t_"ours" \/ t_"baseline",
+$
+below 1 when ours is faster. The session's value for the comparison is the median of its 15 ratios.
+
+*The end-to-end comparison.* For our model path against stock mlx-lm, a round runs `bench/e2e.py`'s `run_one`
+(@lst:k2m-run-one) for both kinds at $L = 2048$, again in alternating order; each run's value is the median of its
+64 decode steps. A model run takes seconds rather than milliseconds, so a session has 4 such rounds.
+
+*One session.* A session first waits for AC power and a quiet machine (`require_ac_power`: at least 300 s without
+keyboard or mouse input and a 1-minute load average of at most 4.0), cools down for 5 s, runs the 11 kernel
+comparisons, cools down for 3 s and runs the end-to-end comparison — about 115 s in all — and writes
+`results/ab/session-<time>.json`. Five sessions were run on 2026-12-01, starting at 05:51, 06:53, 07:55, 08:57 and
+09:59 UTC, all on AC. `python -m bench.ab_sessions --summarize` then writes `results/ab_summary.json`: for each
+comparison, the *median of the five session medians*, the smallest and largest session median, the 10th and 90th
+percentiles of all rounds pooled (75 rounds per kernel comparison, 20 for the end-to-end one), and whether ours was
+faster — or slower — in *every* session.
+
+*Why interleave, and why alternate.* The machine's state drifts: the GPU clock, the temperature of a fanless
+laptop, background work. Drift that is slow compared with one round — a fraction of a second for a kernel
+comparison — hits both sides of the round almost equally and cancels in $rho$; two separate runs, minutes apart,
+would carry it in full into their ratio. Alternating the order cancels a *position* effect: if whichever side runs
+second gains from a hotter GPU or from data left in a cache, then ours enjoys that advantage in half the rounds and
+the baseline in the other half, and the median sees no bias. What interleaving cannot cancel is drift faster than a
+round, a change of state that helps one implementation more than the other, and anything that stays the same all
+day. All five sessions ran on one machine, with one MLX version, within about four hours: "between sessions"
+here means hours apart, not different days, an operating-system update or another M2.
+
+#figure(
+  placement: auto,
+  image("../../results/plots/ab_ratios.svg", width: 92%),
+  caption: [Interleaved A/B ratios $t_"ours" \/ t_"baseline"$ of the book's headline comparisons, five sessions on
+    2026-12-01 (AC power). Dots: the five session medians; bar: their median; line: 10th–90th percentile of all
+    rounds pooled. Blue: ours faster in every session; orange: slower in every session; grey: mixed. Kernel
+    comparisons at $L = 32768$ (`auto`: $L = 1024$), fp16, $B = 1$, batched timing; the end-to-end comparison at
+    $L = 2048$. Data: `results/ab_summary.json`.],
+) <fig:ab-ratios>
+
+#figure(
+  placement: auto,
+  _tbl(
+    (auto, auto, auto, auto, auto, auto, auto),
+    align: (left, left, right, right, right, right, left),
+    table.header([Comparison], [Shape], [$L$], [Median], [Sessions], [Rounds p10–p90], [Verdict]),
+    [v6 vs SDPA], [Llama-3.2-1B], [32768], [0.936], [0.931–0.964], [0.929–0.967], [faster],
+    [v6 vs SDPA], [Qwen2.5-1.5B], [32768], [0.978], [0.942–0.989], [0.939–0.993], [faster],
+    [v6 vs SDPA], [Llama-3-8B], [32768], [0.968], [0.953–0.978], [0.931–0.997], [faster],
+    [`auto` vs SDPA], [Qwen2.5-1.5B], [1024], [1.099], [1.087–1.118], [1.046–1.138], [slower],
+    [`auto` vs SDPA], [Llama-3-8B], [1024], [1.017], [0.914–1.038], [0.885–1.054], [mixed],
+    [paged vs contiguous], [Qwen2.5-1.5B], [32768], [1.066], [1.048–1.076], [1.032–1.095], [slower],
+    [paged vs contiguous], [Llama-3-8B], [32768], [1.008], [1.001–1.024], [0.981–1.024], [slower],
+    [`int8` vs fp16], [Qwen2.5-1.5B], [32768], [1.072], [1.051–1.086], [1.041–1.094], [slower],
+    [`k8v4` vs fp16], [Qwen2.5-1.5B], [32768], [1.129], [1.114–1.141], [1.097–1.148], [slower],
+    [`int8` vs fp16], [Llama-3-8B], [32768], [0.801], [0.767–0.810], [0.757–0.815], [faster],
+    [`k8v4` vs fp16], [Llama-3-8B], [32768], [0.805], [0.764–0.816], [0.749–0.822], [faster],
+    [model step vs stock], [Qwen2.5-1.5B 4-bit], [2048], [1.026], [1.025–1.030], [1.004–1.052], [slower],
+  ),
+  caption: [The twelve A/B comparisons of `results/ab_summary.json`, as time ratios $t_"ours" \/ t_"baseline"$
+    (below 1: ours faster). "Median": median of the five session medians; "Sessions": smallest and largest
+    session median; "Rounds p10–p90": 10th and 90th percentiles of all rounds pooled; "Verdict": ours faster in
+    every session, slower in every session, or mixed. "v6": version 6; "paged": block size 16; "fp16": fp16
+    version 6; "model step": our fp16 path's decode step against stock mlx-lm. The paged and quantized
+    kernels use the same split count as the fp16 kernel they are compared with; the quantized ones use groups of
+    32.],
+) <tab:ab-ratios>
+
+The A/B ratios are *not* the same measurement as the per-$L$ tables of Chapters 3–5. Those tables time each
+implementation on its own, over a range of lengths, and divide medians taken minutes apart; the A/B sessions time
+one length per claim, in alternation, five times over. Where the two disagree — on Qwen at $L = 32768$, for
+example, Chapter 3's table has version 6 at 1.008 times SDPA's bandwidth, a time ratio of about 0.99, while the
+A/B median is 0.978 — the A/B number is the better-controlled one, and the difference is a measure of how far a
+single table entry can be trusted.
+
+*What each headline claim becomes.*
+
+- *Version 6 beats SDPA at $L = 32768$* (Chapter 3): it holds, on all three shapes and in every session, by 6.4%
+  of SDPA's time on Llama-3.2-1B, 2.2% on Qwen2.5-1.5B and 3.2% on Llama-3-8B. The margins are small, but the
+  largest session median, 0.989, is still below 1.
+- *`auto` at short context* (Chapter 3): at $L = 1024$ it is about 10% slower than SDPA on Qwen (1.099), in every
+  session. On Llama-3-8B the median is 1.017 but the sessions run from 0.914 to 1.038 — faster in some, slower in
+  others — so no claim either way can be made from these data.
+- *Paging is cheap* (Chapter 4): at $L = 32768$ with blocks of 16 tokens, the paged kernel costs 6.6% on Qwen and
+  0.8% on Llama-3-8B. Both are slower in every session, so even the 0.8% is real; on Qwen the indirection is
+  cheap, not free.
+- *A quantized cache is faster* (Chapter 5): on Llama-3-8B, where the quantized kernels' per-row work stays
+  below the fp16 kernel's time, `int8` and `k8v4` take 0.801 and 0.805 of the
+  fp16 time — about 20% less — in every session. On Qwen, where it does not, they are 7.2% and 12.9%
+  slower, in every session. Both halves of the claim hold, and they are the two halves of bug \#21.
+- *End to end* (this chapter): our fp16 path takes 1.026 times stock's decode step at 2048 tokens, with session
+  medians from 1.025 to 1.030 — 2.6% slower in every session, in agreement with the 1.027 of @tab:e2e3-gap.
+
+Two things stand out. The five session medians lie within 0.006 of each other for the end-to-end comparison and
+within 0.024–0.053 for the kernel comparisons — except `auto` on Llama-3-8B, whose session medians span 0.124. And
+the pooled rounds are almost always wider than the session medians (never narrower): a single round can say more or less anything within
+a few percent, which is why each session's value is the median of 15 rounds, and why each claim rests on five
+sessions rather than one.
+
+#key-idea[
+  A ratio measured in one session carries that session's luck. To call A faster than B, measure them interleaved,
+  alternating the order, in several separate sessions, and report the median of the session medians together with
+  their range. A claim that holds in every session is a result; one that flips between sessions is noise until
+  more data say otherwise.
+]
+
 = What I'd do next <sec:e2e3-next>
 
 Each item below follows from a measurement in this book, and each says what result would show it worked.
 
-*Amortize per-key work.* Bug \#21's diagnosis: on the Qwen and Llama-3.2-1B shapes, the fp16 kernel runs below the
-roof because the per-key work — a `simd_sum` per head, an `exp`, a rescale — sets the time. Processing several keys
-per SIMD-group iteration would pay for one reduction per several keys. Success would look like the fp16 kernel
-moving toward the read roof at moderate $L$, and — because only a bandwidth-bound kernel profits from compression —
-the quantized kernel finally beating it.
+*Amortize per-key work.* Bug \#21's diagnosis: on the Qwen and Llama-3.2-1B shapes, the quantized kernel's
+per-row work — a dot product, a `simd_sum` per head, an `exp`, a rescale, plus the dequantization — sets a time
+floor that lies above the fp16 kernel's byte time, so reading fewer bytes cannot help. (On Llama-3.2-1B the fp16
+kernel itself is at the roof, 97.5% at $L = 32768$; on Qwen it reaches 84.1%.) Processing several keys per
+SIMD-group iteration would pay for one reduction per several keys and lower that floor. Success would look like
+the quantized kernel's per-row time dropping below the fp16 byte time on these shapes, and the quantized kernel
+finally beating fp16 there, as it already does on Llama-3-8B.
 
 *Per-channel key quantization.* Bug \#20: keys have outlier *channels*, so grouping along the head dimension (one
 group per token) stretches each group's range over the outlier. Grouping keys along the *token* axis, one scale per
@@ -656,7 +843,7 @@ channel, as some published KV-cache quantization methods do, gives each outlier 
 is ready-made: `kv_quant_quality.json` shows int4 keys alone (`fake_k_int4_g32`) at a perplexity of 3654 with
 per-token groups; a per-channel scheme should bring int4 keys close to the 22.6 baseline.
 
-*A fused quantize-on-append kernel.* @sec:e2e3-quant estimated roughly 2 ms per step of L-independent overhead in
+*A fused quantize-on-append kernel.* @sec:e2e3-quant estimated roughly 2 ms per step of $L$-independent overhead in
 the quantized path, consistent with many small MLX operations per layer. One kernel that reads the new K and V
 rows, computes each group's minimum and maximum, and writes codes, scales and zeros would replace them with one
 launch per layer (Exercise 9). Success: the intercept of the `int8 - fp16` line shrinks toward zero.
@@ -674,23 +861,28 @@ single-launch path for short contexts would attack the fixed costs that dominate
 = Summary <sec:e2e3-summary>
 
 - *A model is more than its attention.* A decode step of Qwen2.5-1.5B-4bit runs projections, MLP, norms and the LM
-  head in every layer; without attention it takes 11.8–13.0 ms per token whatever the context length. Attention's
-  share of the step grows with context: about 6% at 512 tokens, about 35% at 16384 (stock mlx-lm).
+  head in every layer; without attention it takes 10.8–11.8 ms per token whatever the context length. Attention's
+  share of the step grows with context: about 17% at 512 tokens, about 44% at 16384 (stock mlx-lm).
 - *Integration is an engineering problem of its own.* Monkey-patching the attention helper, routing only decode
   steps on our own caches to our kernels, and reading the preallocated cache buffer in place (the `cap`/`length`
   change) gave identical greedy text and a perplexity within 0.02% of stock.
-- *Results.* Our fp16 path is 2.4–11.0% slower than stock end to end; Chapter 3's kernel-level timings of the
-  kernel the model actually runs explain all of that gap at 2048 tokens (they slightly overshoot it) and only
-  27–39% at the other lengths. Quantized caches cut KV memory to 56.25%
-  (`int8`) or 43.75% (`k8v4`) of fp16, exactly as the storage formula predicts, but cost 11–17% of the fp16
+- *Results.* Our fp16 path ties stock at 512 tokens and gives 2.7–10.0% fewer tokens per second at 2048 to 16384,
+  a gap that grows with the context; Chapter 3's kernel-level timings of the kernel the model actually runs explain
+  all of it at 2048 tokens and only about 30% at 8192 and 16384. Quantized caches cut KV memory to 56.25%
+  (`int8`) or 43.75% (`k8v4`) of fp16, exactly as the storage formula predicts, but cost 9–17% of the fp16
   path's tokens per second, including a roughly constant 2 ms per step consistent with quantize-on-append.
 - *Amdahl's law*, $S = 1 \/ ((1 - f) + f \/ s)$, turns one measured fraction into the value of any optimization:
-  a 2× faster attention kernel would make this model 3.3% faster at 512 tokens and 21.4% faster at 16384, and no
-  attention kernel can give more than 6.8% at 512.
+  a 2× faster attention kernel would make this model 9.2% faster at 512 tokens and 28% faster at 16384, and no
+  attention kernel can give more than 20% at 512.
 - *Kernel-level and end-to-end speedups differ.* Use Amdahl to predict one from the other; when the prediction
   fails, the integration — not the kernel — is costing time.
 - *Measurement is the hardest part.* Power source, GPU clock, contention and the number of rounds all move the
-  numbers; record them, interleave, and quote ranges where results disagree.
+  numbers; record them, interleave, and quote ranges where results disagree. Re-running on AC changed this
+  chapter's attention shares and overturned explanations that had been built on the battery run.
+- *How sure are the headline claims?* Measured as interleaved A/B ratios in five sessions, each headline
+  comparison of the book either held in every session — version 6 beats SDPA at $L = 32768$ by 2–6%, our fp16
+  model path is 2.6% slower than stock at 2048 tokens — or turned out smaller or mixed (`auto` at $L = 1024$ on
+  Llama-3-8B). A claim is as sure as its spread *between* sessions, not within one.
 - *The bug log is the real curriculum*: measurement, resource limits, bytes and the roofline, interfaces,
   numerics.
 
@@ -700,7 +892,7 @@ Exercises marked *easy* need only this chapter's tables; *medium* ones combine s
 design or write code against the repository. Full solutions are in the appendix.
 
 #exercise("easy")[
-  *Amdahl by hand.* Using $f_"stock" = 0.233$ at $L = 8192$ (@tab:e2e3-f): (a) what end-to-end speedup would a
+  *Amdahl by hand.* Using $f_"stock" = 0.359$ at $L = 8192$ (@tab:e2e3-f): (a) what end-to-end speedup would a
   1.5× faster attention kernel give? (b) What is the ceiling? (c) What fraction of the ceiling's *gain* does the
   1.5× kernel already capture?
 ]
@@ -726,22 +918,22 @@ design or write code against the repository. Full solutions are in the appendix.
   KV cache and 4-bit weights totalling 700 MB (given; $1 "MB" = 10^6$ bytes). Repeat the byte count of
   #_sec("Anatomy") for it. (a) How many bytes of KV cache does one token of context add? (b) At what context length
   do the KV bytes read per step equal the weight bytes? (c) What attention share of the bytes do you predict at
-  $L = 8192$? (d) #_sec("Anatomy") found that for Qwen the byte share predicts the time share well at long contexts
-  but not at $L = 512$. Which regime is your answer to (c) in, and what kind of cost would you expect to break the
-  prediction at short $L$?
+  $L = 8192$? (d) #_sec("Anatomy") found that for Qwen the byte share *underpredicts* the time share at every
+  length — by 15 percentage points at $L = 512$ and still by 9 at 16384. Would you expect the measured time share
+  at 8192 tokens to be above or below your answer to (c), and which two effects would push it there?
 ]
 
 #exercise("medium")[
-  *Inverse Amdahl.* (a) Derive @eq:e2e3-inverse from @eq:e2e3-amdahl. (b) For stock at $L = 2048$, using the two
-  ends of the $f$ range in @tab:e2e3-f (12.7% and 24.7%), compute the kernel speedup $s$ needed for a 10% faster
+  *Inverse Amdahl.* (a) Derive @eq:e2e3-inverse from @eq:e2e3-amdahl. (b) For stock at $L = 512$, using the two
+  ends of the $f$ range in @tab:e2e3-f (9.0% and 24.4%), compute the kernel speedup $s$ needed for a 10% faster
   model. (c) What does the difference between the two answers tell you about how many rounds the benchmark should
   have run?
 ]
 
 #exercise("medium")[
   *Separating fixed and growing costs.* (a) Repeat the hand fit of @sec:e2e3-quant for `k8v4 - fp16`
-  ($T_"k8v4" - T_"fp16"$ = 2.91, 2.74, 2.48, 3.23 ms at the four lengths) using the end points 512 and 16384. (b)
-  The middle points do not lie on your line. Using the round medians of `k8v4` at 512 tokens (17.616 and 16.818
+  ($T_"k8v4" - T_"fp16"$ = 2.91, 2.31, 2.85, 3.01 ms at the four lengths) using the end points 512 and 16384. (b)
+  The middle points do not lie on your line. Using the round medians of `k8v4` at 512 tokens (16.698 and 17.355
   ms), say whether the misfit is larger than the noise. (c) Why is a two-point fit an especially poor tool here, and
   what would you do instead with more data?
 ]
@@ -782,11 +974,22 @@ design or write code against the repository. Full solutions are in the appendix.
 ]
 
 #exercise("hard")[
-  *Attribute the unexplained gap.* @sec:e2e3-why left 61–73% of the fp16-vs-stock gap unattributed at three
-  lengths. Design an experiment, using only tools in this repository and MLX, that separates (i) CPU time spent
+  *Attribute the unexplained gap.* @sec:e2e3-why left 67% and 72% of the fp16-vs-stock gap unattributed at 8192
+  and 16384 tokens, a part that grows with the context. Design an experiment, using only tools in this repository and MLX, that separates (i) CPU time spent
   building the graph for our attention calls, (ii) GPU time of our kernels in the model's context, and (iii)
-  anything else. Say what you would measure, what each hypothesis predicts, and how you would control for battery
-  power and the GPU clock. (You need not run it.)
+  anything else. Say what you would measure, what each hypothesis predicts, and how you would control for the power
+  source, background load and the GPU clock. (You need not run it.)
+]
+
+#exercise("medium")[
+  *Why alternate?* `bench/ab_sessions.py` times "ours" and the baseline back to back in each round and alternates
+  which goes first (@sec:ab-method). (a) Suppose the GPU clock rises slowly by 1% per round during a comparison.
+  What happens to the per-round ratio $rho$, and what would happen to a ratio of two medians taken in two separate
+  runs, one after the other? (b) Suppose instead that whichever side runs *second* in a round is always 3% faster,
+  because the first warmed something up. What is $rho$ in even and in odd rounds, and what does the median over 15
+  rounds report? What if the order were never alternated? (c) Name one kind of drift that interleaving and
+  alternation cannot cancel, and say what in @tab:ab-ratios tells you whether such drift moved a result between
+  sessions.
 ]
 
 = Glossary <sec:e2e3-glossary>
@@ -800,6 +1003,10 @@ design or write code against the repository. Full solutions are in the appendix.
     our kernels do not implement it, so calls that carry sinks fall back to mlx-lm's helper.]),
   ([Autoregressive decode loop], [Generation one token at a time: each new token is fed back as the next input,
     so step $n + 1$ cannot start before step $n$'s token is known.]),
+  ([Between-session variation], [How much a measurement moves from one benchmark session to another — another
+    time of day, another day — as opposed to the spread between rounds within one session. Chapter 0 found it larger
+    than the within-session spread; the A/B sessions found it larger for some comparisons (`auto` on Llama-3-8B, whose
+    session medians span 0.124) but not for others (end to end, 0.006).]),
   ([Capacity (`cap`)], [The number of token slots allocated in a KV buffer; the *length* (`offset`) is how many of
     them hold valid tokens. mlx-lm's `KVCache` grows its capacity in chunks of 256 slots.]),
   ([Ceiling (Amdahl)], [$1 \/ (1 - f)$: the largest speedup obtainable by improving only the fraction $f$.]),
@@ -809,6 +1016,9 @@ design or write code against the repository. Full solutions are in the appendix.
   ([End-to-end speedup], [The ratio of whole-program times (here: decode step times) before and after a change.]),
   ([Greedy decoding], [Choosing the most likely next token (the `argmax` of the logits) at each step.]),
   ([Idempotent], [Having the same effect when done twice as when done once, like `patch_mlx_lm`.]),
+  ([Interleaved A/B ratio], [A comparison of two implementations in which each round times both back to back, in
+    alternating order, and records $t_"ours" \/ t_"baseline"$; the median over rounds, repeated over several
+    sessions, cancels slow drift common to both sides.]),
   ([Interleaved rounds], [Running every compared variant once per round, several rounds in a row, so that drift in
     the machine's state affects all variants alike.]),
   ([Kernel-level speedup], [The ratio of two kernels' times on the same input, measured in isolation.]),
@@ -874,12 +1084,12 @@ design or write code against the repository. Full solutions are in the appendix.
 = Solutions to exercises <sec:e2e3-solutions>
 
 #solution[
-  (a) $S = 1 \/ (0.767 + 0.233 \/ 1.5) = 1 \/ (0.767 + 0.1553) = 1 \/ 0.9223 = 1.084$, an 8.4% faster model.
+  (a) $S = 1 \/ (0.641 + 0.359 \/ 1.5) = 1 \/ (0.641 + 0.2393) = 1 \/ 0.8803 = 1.136$, a 13.6% faster model.
 
-  (b) $1 \/ (1 - 0.233) = 1 \/ 0.767 = 1.304$.
+  (b) $1 \/ (1 - 0.359) = 1 \/ 0.641 = 1.560$.
 
-  (c) The gains are $0.084$ and $0.304$, so $0.084 \/ 0.304 = 28%$. A 1.5× faster kernel already removes a third
-  of the attention time ($1 - 1 \/ 1.5 = 0.333$) and captures 28% of the achievable gain; the remaining 72% would
+  (c) The gains are $0.136$ and $0.560$, so $0.136 \/ 0.560 = 24%$. A 1.5× faster kernel already removes a third
+  of the attention time ($1 - 1 \/ 1.5 = 0.333$) and captures 24% of the achievable gain; the remaining 76% would
   need the rest of attention's time to disappear. Diminishing returns are built into @eq:e2e3-amdahl: the term
   $f \/ s$ shrinks toward zero, but $1 - f$ never does.
 ]
@@ -922,52 +1132,56 @@ design or write code against the repository. Full solutions are in the appendix.
   (c) $8192 dot 32 thin 768 = 268 thin 435 thin 456$ B $approx 268.4$ MB, so the byte share is
   $268.4 \/ (268.4 + 700) approx 27.7%$.
 
-  (d) It is in the long-context regime: for Qwen at 8192 tokens the byte share (21.3%) and the time share (23.3%)
-  were close, so we would expect a time share near 28%, if this model's attention kernel reads its cache near the
-  roof. At short $L$ the prediction breaks for the reason found for Qwen at 512 tokens: a *fixed cost per call*
-  (launching the work, the reductions and merges done once per call, too few keys to fill the GPU), about 25 µs per
-  layer above what the bytes alone would take for Qwen. Here it would be paid 16 times per step; its size for this
-  model would have to be measured.
+  (d) Above 27.7%. For Qwen at 8192 tokens the byte share was 21.3% and the time share 35.9%. Two effects made
+  attention's time larger than its bytes. First, a *fixed cost per call* (launching the work, the reductions and
+  merges done once per call, too few keys to fill the GPU): at 512 tokens Qwen's attention took about 86 µs per
+  layer against 6.3 µs for its bytes at the roof. Here it would be paid 16 times per step instead of 28. Second, at
+  long context attention streamed its bytes more slowly than the weight matmuls did (about 54 GB/s against 78 GB/s
+  at 16384 tokens). How large either effect is for this model would have to be measured.
 ]
 
 #solution[
   (a) From $1 \/ S = (1 - f) + f \/ s$: subtract $(1 - f)$ to get $f \/ s = 1 \/ S - (1 - f)$, then invert:
   $s = f \/ (1 \/ S - (1 - f))$, valid when the denominator is positive.
 
-  (b) $1 \/ 1.1 = 0.9091$. With $f = 0.127$: $s = 0.127 \/ (0.9091 - 0.873) = 0.127 \/ 0.0361 = 3.5$. With
-  $f = 0.247$: $s = 0.247 \/ (0.9091 - 0.753) = 0.247 \/ 0.1561 = 1.58$.
+  (b) $1 \/ 1.1 = 0.9091$. With $f = 0.090$: $1 - f = 0.910 > 0.9091$, so the denominator is negative and *no*
+  kernel can do it. With $f = 0.244$: $s = 0.244 \/ (0.9091 - 0.756) = 0.244 \/ 0.153 = 1.59$.
 
-  (c) The same question gets the answers "a kernel 3.5× faster" and "a kernel 1.6× faster" depending on which of
-  two rounds we believe — a difference that would decide whether the project is worth starting. Because $f$ is a
-  difference of two noisy times, its relative error is much larger than that of either time; more rounds (and AC
-  power) are needed before $f$ at 2048 tokens can support a decision. At 8192 tokens, where the `no_attn` rounds
-  agree within 0.26 ms, two rounds were enough.
+  (c) The same question gets the answers "impossible" and "a kernel 1.6× faster" depending on which rounds we
+  believe — a difference that would decide whether the project is worth starting. Because $f$ is a difference of
+  two noisy times, its relative error is much larger than that of either time. The run was already on AC power on
+  a quiet machine, so only more rounds (or interleaved A/B sessions, @sec:ab-sessions) can make $f$ at 512 tokens
+  good enough for a decision. At 2048 and 8192 tokens, where the rounds agree within 0.2 ms, two rounds were
+  enough.
 ]
 
 #solution[
-  (a) Slope: $(3.225 - 2.911) \/ (16384 - 512) = 0.314 \/ 15872$ ms per token $approx 20$ ns per token. Intercept:
-  $2.911 - 512 dot 0.0000198 approx 2.90$ ms.
+  (a) Slope: $(3.005 - 2.913) \/ (16384 - 512) = 0.092 \/ 15872$ ms per token $approx 6$ ns per token. Intercept:
+  $2.913 - 512 dot 0.0000058 approx 2.91$ ms.
 
-  (b) The line predicts $2.90 + 2048 dot 0.0000198 = 2.94$ ms at 2048 and $2.90 + 8192 dot 0.0000198 = 3.06$ ms at
-  8192; the measurements are 2.74 and 2.48 ms, misfits of 0.2 and 0.6 ms. The two `k8v4` rounds at 512 tokens
-  alone differ by $17.616 - 16.818 = 0.80$ ms, so misfits of this size are within the noise of a single point.
+  (b) The line predicts $2.91 + 2048 dot 0.0000058 = 2.92$ ms at 2048 and $2.91 + 8192 dot 0.0000058 = 2.96$ ms at
+  8192; the measurements are 2.31 and 2.85 ms, misfits of 0.6 and 0.1 ms. The two `k8v4` rounds at 512 tokens
+  alone differ by $17.355 - 16.698 = 0.66$ ms, so even the larger misfit is about the size of the noise of a
+  single point.
 
   (c) A two-point fit uses only the end points, so the noise of each lands fully in the slope and intercept; here
-  the 512-token `k8v4` point itself is uncertain by 0.8 ms. With more data, fit a least-squares line through all
+  the 512-token `k8v4` point itself is uncertain by 0.66 ms (and the 512-token `fp16` point it is subtracted from
+  by another 0.16 ms). With more data, fit a least-squares line through all
   points (and all rounds), report the uncertainty of slope and intercept, and add more lengths — especially very
   short ones, which pin down the intercept.
 ]
 
 #solution[
-  (a) At 512 tokens, $r = 51.8 \/ 42.3 = 1.223$ (version 1) and $T' \/ T = 0.936 + 0.064 dot 1.223 = 0.936 + 0.078
-  = 1.014$: 1.4% predicted against 5.5% measured. At 8192 tokens, $r = 168.0 \/ 148.3 = 1.133$ and
-  $T' \/ T = (1 - 0.233) + 0.233 dot 1.133 = 0.767 + 0.264 = 1.031$: 3.1% predicted against 12.3% measured. Both
-  predictions fall well short.
+  (a) At 512 tokens, $r = 51.8 \/ 42.3 = 1.225$ (version 1) and $T' \/ T = 0.831 + 0.169 dot 1.225 = 0.831 + 0.207
+  = 1.038$: 3.8% predicted against $-0.3%$ measured, an overshoot. At 8192 tokens, $r = 168.0 \/ 148.3 = 1.133$ and
+  $T' \/ T = (1 - 0.359) + 0.359 dot 1.133 = 0.641 + 0.407 = 1.048$: 4.8% predicted against 9.8% measured, well
+  short.
 
-  (b) $16.419 + 28 dot (168.0 - 148.3) \/ 1000 = 16.419 + 0.552 = 16.97$ ms, i.e. $T' \/ T = 16.97 \/ 16.419 =
-  1.034$. They agree closely, and they should: Amdahl's prediction is $T_"stock" + T_"attn" (r - 1)$, and with
-  $T_"attn" = 28 t_"SDPA"$ it *is* the second formula. The small difference arises because the Amdahl version
-  takes $T_"attn"$ from the subtraction (136.4 µs per layer), not from Chapter 3's 148.3 µs.
+  (b) $16.954 + 28 dot (168.0 - 148.3) \/ 1000 = 16.954 + 0.552 = 17.51$ ms, i.e. $T' \/ T = 17.51 \/ 16.954 =
+  1.033$, against Amdahl's 1.048. They would agree exactly if $T_"attn"$ were $28 t_"SDPA"$: Amdahl's prediction is
+  $T_"stock" + T_"attn" (r - 1)$, and with that $T_"attn"$ it *is* the second formula. They differ because the
+  Amdahl version takes $T_"attn"$ from the subtraction, 217.4 µs per layer, 47% more than Chapter 3's 148.3 µs, and
+  applies the kernel's slowdown to all of it, including the part that is not kernel time.
 
   (c) The second method does not use $T_"no_attn"$ at all, so it is immune to that noise (but depends on the
   kernel timings transferring from Chapter 3's benchmark to the model). The Amdahl form needs $f$, and $f$ inherits
@@ -1036,13 +1250,15 @@ design or write code against the repository. Full solutions are in the appendix.
 ]
 
 #solution[
-  One possible design. *Controls first:* run on AC power, interleave all variants within each round, use at least
-  five rounds, and keep the GPU hot (the prefill already heats it; add the harness's `gpu_heat()` before each
+  One possible design. *Controls first:* run on AC power on a quiet machine (`require_ac_power` already waits for
+  one), interleave all variants within each round, alternate their order, use at least five rounds and repeat in
+  several sessions (@sec:ab-sessions), and keep the GPU hot (the prefill already heats it; add the harness's `gpu_heat()` before each
   round). Record round medians.
 
   *(i) CPU graph-building time.* Time the Python call `model(y[:, None], cache=cache)` *without* evaluating it
   (MLX is lazy, so this measures only graph construction), for `stock` and `fp16`. Hypothesis "Python overhead"
-  predicts a difference of roughly constant size at all $L$, of the same order as the unexplained remainder.
+  predicts a difference of roughly constant size at all $L$. Since the unexplained remainder grows with $L$
+  (about 0 at 2048 tokens, 1.11 ms at 8192, 1.59 ms at 16384), this can be at most a part of it.
 
   *(ii) GPU time of our kernels in context.* Replace our kernel call by a variant that launches the same kernels
   on a cache of length 1 but returns a correctly shaped result: the step then contains the same launches and Python
@@ -1056,5 +1272,25 @@ design or write code against the repository. Full solutions are in the appendix.
 
   Each hypothesis predicts a *shape* across $L$ (constant, growing, or neither); the experiment is decisive only if
   the predicted shapes differ by more than the round-to-round noise, which is what the extra rounds buy.
+]
+
+#solution[
+  (a) Within one round, both sides are timed a fraction of a second apart, so both see nearly the same clock: the
+  drift multiplies $t_"ours"$ and $t_"baseline"$ by almost the same factor and cancels in $rho$. Two separate runs
+  of 15 rounds each would sit about 15 rounds of drift apart — roughly 15% at 1% per round — and their ratio would
+  carry that difference in full, as a fake speedup or slowdown of the side that ran later.
+
+  (b) In rounds where ours runs second, $rho approx 0.97 dot rho_"true"$; in rounds where the baseline runs second,
+  $rho approx rho_"true" \/ 0.97 approx 1.03 dot rho_"true"$. With alternation, 8 rounds have one bias and 7 the
+  other, and the median lands between the two groups, close to $rho_"true"$; the bias shows up as a wider spread of
+  the rounds, not as a shift. Without alternation every round would carry the same 3% bias, and the median would
+  report it as a 3% difference between the implementations.
+
+  (c) A change of state that favours one implementation over the other — say a clock or memory state that helps a
+  bandwidth-bound kernel more than an overhead-bound one — does not cancel, because it does not scale both times
+  alike. Drift faster than one round does not cancel either, and neither does anything constant all day (the same
+  machine, the same software). The spread of the five session medians shows whether something moved a result
+  between sessions: it is 0.006 wide for the end-to-end comparison but 0.124 wide for `auto` on Llama-3-8B, whose
+  sessions disagree even on the sign of the difference.
 ]
 ]

@@ -17,9 +17,14 @@ Everything was measured on one machine: **Apple M2 (10-core GPU), 8 GB unified m
 (Mac14,15, fanless), macOS 15.6, MLX 0.32.4, mlx-lm 0.32.2**. Every number below is read from a JSON file
 in [`results/`](results/) written by a script in [`bench/`](bench/); the book cites the same files.
 
-> **Measurement caveat.** Milestones 0–4 were measured on AC power. The Milestone 5–7 benchmarks
-> (`decode_quant`, `decode_mla`, `e2e`) were run **on battery** (≈ 70–87 %, Low Power Mode off) because the
-> charger was not delivering power; each JSON records its power state. Those runs were noisier.
+> **Measurement conditions.** All cited numbers were measured on AC power. The Milestone 5–7 benchmarks
+> (`decode_quant`, `decode_mla`, `e2e`) were first run on battery (2026-11-26, Low Power Mode off, the charger
+> was not delivering power) and **re-run on AC on a quiet machine on 2026-11-30/12-01** (local dates: the kernel
+> benchmarks ended late on 2026-11-30, `e2e` on 2026-12-01; no keyboard/mouse input for ≥ 300 s and
+> a 1-minute load average ≤ 4.0; each JSON records power state, load and idle time). The battery files are kept
+> in `results/battery-2026-11-26/`; per matched row (speed ratio = battery median / AC median,
+> `bench/compare_battery.py`) `decode_quant` has median 1.035 (range 0.95–2.22, 72 % of 76 rows within ±10 %),
+> `decode_mla` 1.008 (0.93–1.13, 95 % of 39), `e2e` 0.998 (0.96–1.17, 90 % of 20).
 > A later AC re-run of Milestones 0–1 (`results/rerun-2026-11-27-ac/`) measured the read roof at 90.4 GB/s
 > (vs 83.6); large transfers agreed within ±10 %, small ones much less. The book keeps the original runs as its
 > one consistent reference (Chapter 0 discusses the difference).
@@ -66,25 +71,57 @@ takes 706 / 425 / 1124 µs vs 1719 / 937 / 3408 µs for a contiguous cache padde
 
 int4 *keys* destroy the model (keys have outlier channels: up to 72× the median channel); int4 *values*
 are fine (+0.7 %). Speed (`results/decode_quant.json`): fewer bytes help only where the fp16 kernel
-already runs at the memory roof (Llama-3-8B shape: 1.24–1.31× at L = 32768); elsewhere (at L = 32768) the fused kernel is
-0.74–0.92× of fp16 — see Chapter 5 for why.
+is limited by bytes rather than by per-key work (Llama-3-8B shape: 1.28–1.38× at L = 32768); elsewhere (at
+L = 32768) the fused kernel is 0.85–0.92× of fp16 — see Chapter 5 for why.
 
 **MLA decode** (`results/decode_mla.json`, DeepSeek-V2-Lite shape: 16 heads, latent 512 + RoPE 64): KV cache
-1,152 B per token per layer vs 10,240 B without MLA. At L = 32768 our matrix-unit kernel takes 1421 µs
-(1487 µs incl. absorption and W_UV) vs 3638 µs for 16-head MHA with D = 128 (ours) and 3085 µs (SDPA).
+1,152 B per token per layer vs 10,240 B without MLA. At L = 32768 our matrix-unit kernel takes 1414 µs
+(1467 µs incl. absorption and W_UV) vs 3593 µs for 16-head MHA with D = 128 (ours) and 3225 µs (SDPA).
 
 **End to end** (`results/e2e.json`, Qwen2.5-1.5B-Instruct-4bit, greedy decode)
 
 | context | stock tok/s | ours fp16 | ours int8 | ours K8/V4 | KV cache fp16 → K8/V4 |
 |---|---|---|---|---|---|
-| 512 | 73.8 | 69.9 | 61.3 | 58.1 | 21.0 → 9.2 MiB |
-| 2048 | 68.7 | 67.0 | 58.9 | 56.6 | 63.0 → 27.6 MiB |
-| 8192 | 60.9 | 54.2 | 47.7 | 47.8 | 231 → 101 MiB |
-| 16384 | 49.7 | 46.0 | 41.0 | 40.1 | 455 → 199 MiB |
+| 512 | 70.6 | 70.9 | 59.0 | 58.7 | 21.0 → 9.2 MiB |
+| 2048 | 67.4 | 65.6 | 58.2 | 57.0 | 63.0 → 27.6 MiB |
+| 8192 | 59.0 | 53.7 | 48.8 | 46.6 | 231 → 101 MiB |
+| 16384 | 50.2 | 45.2 | 41.1 | 39.8 | 455 → 199 MiB |
 
 With our fp16 kernels the model produces the same greedy text and a teacher-forced perplexity of 22.596 vs
-22.593 (stock); it is 2.5–11 % slower end to end. The quantized caches save memory but are slower (see
+22.593 (stock); end to end it is on par with stock at 512 tokens (0.3 % faster) and 2.7–10 % slower at
+2048–16384 tokens. The quantized caches save memory but cost 9–17 % of the fp16 path's tokens per second (see
 Limitations).
+
+### How sure are these claims?
+
+A ratio measured in one session can be off by more than the effect it reports (the battery → AC re-run above
+moved single rows by up to 2.2×). So each headline claim was also measured as an **interleaved A/B ratio**,
+time(ours) / time(baseline), with both sides timed back to back in every round (order alternating) — 15 rounds of
+8 calls per evaluation for kernels (fp16, B = 1, batched timing, L = 32768, or 1024 for `auto`), 4 rounds for end
+to end — repeated in 5 separate sessions about an hour apart on 2026-12-01 (AC, quiet machine;
+`results/ab/`, summary `results/ab_summary.json`). This is a different measurement from the per-L tables
+above. Ratio < 1: ours faster.
+
+| comparison (L) | median of 5 session medians | session range | verdict |
+|---|---|---|---|
+| v6 vs SDPA, Llama-3.2-1B (32768) | 0.936 | 0.931–0.964 | ours faster in every session |
+| v6 vs SDPA, Qwen2.5-1.5B (32768) | 0.978 | 0.942–0.989 | ours faster in every session |
+| v6 vs SDPA, Llama-3-8B (32768) | 0.968 | 0.953–0.978 | ours faster in every session |
+| `auto` vs SDPA, Qwen2.5-1.5B (1024) | 1.099 | 1.087–1.118 | ours slower in every session |
+| `auto` vs SDPA, Llama-3-8B (1024) | 1.017 | 0.914–1.038 | mixed |
+| paged (block 16) vs contiguous v6, Qwen2.5-1.5B (32768) | 1.066 | 1.048–1.076 | ours slower in every session |
+| paged (block 16) vs contiguous v6, Llama-3-8B (32768) | 1.008 | 1.001–1.024 | ours slower in every session |
+| int8 g32 vs fp16 v6, Qwen2.5-1.5B (32768) | 1.072 | 1.051–1.086 | ours slower in every session |
+| K8/V4 g32 vs fp16 v6, Qwen2.5-1.5B (32768) | 1.129 | 1.114–1.141 | ours slower in every session |
+| int8 g32 vs fp16 v6, Llama-3-8B (32768) | 0.801 | 0.767–0.810 | ours faster in every session |
+| K8/V4 g32 vs fp16 v6, Llama-3-8B (32768) | 0.805 | 0.764–0.816 | ours faster in every session |
+| end to end, our fp16 vs stock mlx-lm, median decode step (2048) | 1.026 | 1.025–1.030 | ours slower in every session |
+
+![A/B ratios across sessions](results/plots/ab_ratios.png)
+
+Every qualitative claim above survives: v6 beats SDPA at long context on all three shapes (by 2–6 %), `auto` is
+slower at short context on Qwen and a toss-up on Llama-3-8B, paging costs a few percent, quantization pays only on
+Llama-3-8B (A/B: 1.25× for int8, 1.24× for K8/V4), and our fp16 model path is a few percent slower than stock.
 
 ## The book
 
@@ -155,9 +192,15 @@ uv run python -m bench.decode_paged     # M4
 uv run python -m bench.decode_quant     # M5 (bench.kv_quant_quality: real-model accuracy)
 uv run python -m bench.decode_mla       # M6
 uv run python -m bench.e2e              # M7
+uv run python -m bench.compare_battery  # M5–M7 battery vs AC comparison (reads results/battery-2026-11-26/)
+uv run python -m bench.ab_sessions      # one interleaved A/B session -> results/ab/ (run in >= 5 separate sessions)
+uv run python -m bench.ab_sessions --summarize   # all sessions -> results/ab_summary.json
+uv run python -m bench.plot_ab          # results/plots/ab_ratios.{svg,png}
 ```
 
-Benchmarks refuse to run on battery unless `METAL_ATTENTION_ALLOW_BATTERY=1`; they heat the GPU before
+Benchmarks refuse to run on battery unless `METAL_ATTENTION_ALLOW_BATTERY=1`, and then wait for a quiet machine
+(no keyboard/mouse input for ≥ 300 s and a 1-minute load average ≤ 4.0; skip the wait with
+`METAL_ATTENTION_NO_QUIET_WAIT=1`; the load and idle time are recorded in every JSON). They heat the GPU before
 timing (Apple GPUs clock down when idle — short kernels run 1.9–2.4× slower "cold", `results/gpu_clock.json`).
 
 ## Repository layout
@@ -169,21 +212,24 @@ bench/                harness + one script per experiment + plotting
 results/              JSON results and plots (committed)
 book/                 Typst sources, template, PDFs
 examples/generate.py  end-to-end demo
-PROGRESS.md           the lab notebook: progress log and 24 bugs & lessons
+PROGRESS.md           the lab notebook: progress log and 25 bugs & lessons
 ```
 
 ## Limitations
 
 * **Short contexts:** the split-K path needs two launches; for L ≤ 4096 our kernels are
-  0.82–0.88× SDPA on the Qwen shape, and end to end the fp16 path is 2.5–11 % slower than stock mlx-lm.
-* **Quantized cache speed:** reading fewer bytes only pays off when the fp16 kernel is bandwidth-bound; on
-  most shapes our fused-dequant kernel is limited by per-key work, and quantize-on-append adds ~8 small MLX
+  0.82–0.88× SDPA on the Qwen shape (A/B at L = 1024: 1.099× SDPA's time, slower in every session), and end to
+  end the fp16 path is on par with stock mlx-lm at 512 tokens and 2.7–10 % slower at 2048–16384.
+* **Quantized cache speed:** reading fewer bytes only pays off when the quantized kernel's per-key work stays
+  below the fp16 kernel's time (being at the memory roof is neither necessary nor sufficient); on most shapes our fused-dequant kernel is limited by per-key work, and quantize-on-append adds ~8 small MLX
   ops per layer per token.
 * **int4 keys** are unusable with per-token groups on Qwen2.5 (outlier channels); use 8-bit keys.
-* **MLA MMA kernel** reaches 0.8–0.9 TFLOP/s, well below the 3.16 TFLOP/s fp16 matmul roof.
-* **Measurement:** M5–M7 numbers were taken on battery. Between sessions, numbers move more than within one:
-  an AC re-run of M0/M1 measured the read roof at 90.4 vs 83.6 GB/s, and transfers under 1 MiB ran at
-  0.48–2.58× their original speed per row (`results/rerun-2026-11-27-ac/comparison.json`).
+* **MLA MMA kernel** reaches at most 0.85 TFLOP/s, well below the 3.16 TFLOP/s fp16 matmul roof.
+* **Measurement:** between sessions, numbers move more than within one: an AC re-run of M0/M1 measured the read
+  roof at 90.4 vs 83.6 GB/s, and transfers under 1 MiB ran at 0.48–2.58× their original speed per row
+  (`results/rerun-2026-11-27-ac/comparison.json`); the battery → AC re-run of M5–M7 moved single rows by
+  0.93–2.22× (`results/battery-2026-11-26/comparison.json`). Read single-session per-L numbers as ±~10 %; the
+  headline comparisons are backed by the 5-session A/B table above.
   The end-to-end benchmark's peak memory reached 2.1 GiB at 16K tokens, above the
   project's 1.5 GB working-set guideline (the 4-bit model alone is ~0.87 GB).
 * Batch size 1 decode only; no prefill kernel; Qwen2/Llama model families only in the integration.

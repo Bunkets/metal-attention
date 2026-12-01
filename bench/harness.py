@@ -217,6 +217,50 @@ def require_ac_power() -> None:
         return
     if ps["power_source"] == "battery":
         raise SystemExit(f"Refusing to benchmark: {ps}. Plug in and disable Low Power Mode.")
+    wait_for_quiet()
+
+
+# A benchmark should not share the machine with a person or a busy background job: the CPU,
+# the GPU (window compositing) and the unified-memory bus are all shared.
+QUIET_MIN_IDLE_S = 300.0   # no keyboard/mouse input for 5 minutes
+QUIET_MAX_LOAD_1M = 4.0    # 1-minute load average (8-core M2)
+
+
+def user_idle_s() -> float | None:
+    """Seconds since the last keyboard/mouse input (macOS IOHIDSystem HIDIdleTime)."""
+    try:
+        out = subprocess.run(["ioreg", "-c", "IOHIDSystem"], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            if "HIDIdleTime" in line:
+                return int(line.split("=")[-1].strip()) / 1e9
+    except (FileNotFoundError, ValueError):
+        pass
+    return None
+
+
+def system_load() -> dict:
+    """Aggregate load snapshot recorded with every result (no process names: results are public)."""
+    l1, l5, l15 = os.getloadavg()
+    return {"load_avg_1m": round(l1, 2), "load_avg_5m": round(l5, 2), "load_avg_15m": round(l15, 2),
+            "user_idle_s": user_idle_s()}
+
+
+def wait_for_quiet(min_idle_s: float = QUIET_MIN_IDLE_S, max_load_1m: float = QUIET_MAX_LOAD_1M) -> dict:
+    """Block until nobody has used the machine for ``min_idle_s`` and the 1-minute load average is
+    at most ``max_load_1m``. Skip with METAL_ATTENTION_NO_QUIET_WAIT=1 (recorded via system_load)."""
+    if os.environ.get("METAL_ATTENTION_NO_QUIET_WAIT") == "1":
+        return system_load()
+    last = 0.0
+    while True:
+        s = system_load()
+        idle = s["user_idle_s"]
+        if (idle is None or idle >= min_idle_s) and s["load_avg_1m"] <= max_load_1m:
+            return s
+        if time.time() - last > 300:
+            print(f"waiting for a quiet machine (need idle >= {min_idle_s:.0f} s and load <= {max_load_1m}): {s}",
+                  flush=True)
+            last = time.time()
+        time.sleep(15)
 
 
 def cool_down(seconds: float) -> None:
@@ -242,6 +286,7 @@ def machine_metadata() -> dict:
         "git_commit": _git_commit(),
         "hw_model": _sysctl("hw.model"),
         **power_state(),
+        **system_load(),
     }
 
 

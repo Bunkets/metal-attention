@@ -2,7 +2,10 @@
 // exercises, glossary, further reading, and the appendix with full solutions.
 // Every measured number below comes from results/decode_mla.json (rows, memory, models, metadata), from
 // results/bandwidth.json summary.peak_read_gbps (83.6 GB/s) or results/compute.json
-// summary.matmul_best_tflops_fp16 (3.16 TFLOP/s), or is arithmetic on those numbers shown in the text.
+// summary.matmul_best_tflops_fp16 (3.16 TFLOP/s), from results/battery-2026-11-26/decode_mla.json (rows; the
+// first, battery run, cited as history only) and results/battery-2026-11-26/comparison.json (files.decode_mla),
+// from results/ab_summary.json (v6_vs_sdpa/*/L32768, Exercise 9 solution), or is arithmetic on those numbers
+// shown in the text.
 // Listings: `git show 8b8b894:<path>`, line ranges stated in each caption.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
@@ -699,12 +702,17 @@ interleaved in 3 rounds on a hot GPU, and each reported time is the median of th
 - `mla_full_mma`: the full MLA step — query absorption, the MMA kernel and merge, and the $W_"UV"$ projection.
 
 #pitfall[
-  *These results were measured on battery power.* The charger of this MacBook Air (fanless) was not delivering
-  power, and the owner approved running the benchmarks on battery; `results/decode_mla.json` records
-  `power_source = battery` (`battery_percent` = 69, recorded at the start of the run; Low Power Mode off). Chapters 0–4 were measured on AC
-  power, and so were the roofs we compare against (83.6 GB/s read bandwidth, 3.16 TFLOP/s fp16 matmul). Battery
-  runs were noisier; where rounds disagree we quote their range, and comparisons with earlier chapters' numbers
-  should be read with that in mind.
+  *A first run on battery, and a re-run on AC.* These benchmarks were first run on battery power (2026-11-26): the
+  charger of this MacBook Air (fanless) was not delivering power, and the owner approved it. Chapters 0–4, and the
+  roofs we compare against (83.6 GB/s read bandwidth, 3.16 TFLOP/s fp16 matmul), were measured on AC power, so the
+  benchmark was re-run on AC power on a quiet machine (`bench/harness.py` waits for at least 300 s without keyboard
+  or mouse input and a 1-minute load average of at most 4.0). Every time in this chapter comes from the re-run:
+  `results/decode_mla.json` records `power_source = AC`, Low Power Mode off, and, at the end of the run
+  (2026-12-01, 04:12 UTC), a 1-minute load average of 3.72 and 460 s without user input. The battery file is kept
+  in `results/battery-2026-11-26/`, and `bench/compare_battery.py` matches its 39 rows with the re-run's: the
+  median ratio of battery time to AC time is 1.008, the range 0.93–1.13, and 95% of the rows agree to within
+  ±10%. The power source changed little here — but a few rows moved by up to 13%, enough to flip a close ordering
+  (Exercise 9).
 ]
 
 == Time per decode step <sec:mla3-time>
@@ -713,7 +721,7 @@ interleaved in 3 rounds on a hot GPU, and each reported time is the median of th
   image("../../results/plots/m6_mla_time.svg", width: 100%),
   caption: [Time of one decode step of one layer versus context length $L$, fp16, $B = 1$, log–log. Left: the
   DeepSeek-V2-Lite shape ($H = 16$); right: the DeepSeek-V2 shape ($H = 128$; the staged kernel is not run there).
-  Medians of 3 interleaved rounds from `results/decode_mla.json`; exact values in @tab:mla3-times.],
+  Medians of 3 interleaved rounds from `results/decode_mla.json` (AC power); exact values in @tab:mla3-times.],
 ) <fig:mla3-time>
 
 #figure(
@@ -723,42 +731,44 @@ interleaved in 3 rounds on a hot GPU, and each reported time is the median of th
       (auto, auto, auto, auto, auto),
       align: (left, right, right, right, right),
       table.header([$H = 16$], [$L = 1024$], [$4096$], [$16384$], [$32768$]),
-      [`mla_staged`], _mr[229.1][225][236], _mr[639.8][631][646], _mr[2047.7][1974][2048], _mr[4003.2][3997][4082],
-      [`mla_mma`], _mr[131.7][129][134], _mr[302.1][301][308], _mr[770.4][758][772], _mr[1420.7][1415][1421],
-      [`mla_full_mma`], _mr[284.9][282][291], _mr[360.9][360][364], _mr[849.6][848][859], _mr[1486.7][1486][1491],
-      [`mha_v6`], _mr[177.5][176][180], _mr[487.9][485][497], _mr[1677.7][1589][1698], _mr[3638.4][3408][3901],
-      [`mha_sdpa`], _mr[145.4][144][146], _mr[442.4][438][447], _mr[1823.5][1565][1826], _mr[3084.6][3025][3116],
-      [`gqa8_v6`], _mr[108.9][108][110], _mr[155.7][154][157], _mr[363.7][356][366], _mr[610.3][608][617],
+      [`mla_staged`], _mr[213.9][200][218], _mr[579.4][571][599], _mr[2084.8][2060][2279], _mr[4055.3][4023][4062],
+      [`mla_mma`], _mr[123.4][123][129], _mr[294.4][291][295], _mr[780.9][763][852], _mr[1413.7][1410][1434],
+      [`mla_full_mma`], _mr[264.3][261][270], _mr[331.3][331][340], _mr[843.5][840][845], _mr[1467.0][1463][1521],
+      [`mha_v6`], _mr[166.0][164][191], _mr[490.4][488][492], _mr[1731.2][1731][1825], _mr[3593.0][3580][3890],
+      [`mha_sdpa`], _mr[137.8][136][140], _mr[442.9][441][471], _mr[1616.6][1604][1682], _mr[3224.5][3207][3323],
+      [`gqa8_v6`], _mr[100.7][100][101], _mr[148.0][144][151], _mr[365.8][362][515], _mr[605.7][598][606],
     )
     v(6pt)
     _tbl(
       (auto, auto, auto, auto, auto),
       align: (left, right, right, right, right),
       table.header([$H = 128$], [$L = 1024$], [$4096$], [$16384$], []),
-      [`mla_mma`], _mr[408.6][408][410], _mr[1345.1][1340][1348], _mr[5058.8][5003][5614], [],
-      [`mla_full_mma`], _mr[863.7][828][907], _mr[1777.6][1773][1852], _mr[5879.8][5650][6057], [],
-      [`mha_v6`], _mr[869.2][850][885], _mr[3905.4][3522][4303], _mr[13688.8][13579][13744], [],
-      [`mha_sdpa`], _mr[801.5][795][814], _mr[3101.3][3002][3123], _mr[12731.7][12686][12934], [],
-      [`gqa8_v6`], _mr[241.7][236][245], _mr[606.8][605][609], _mr[2110.1][2108][2216], [],
+      [`mla_mma`], _mr[404.4][404][411], _mr[1345.2][1336][1352], _mr[5431.5][5339][47541], [],
+      [`mla_full_mma`], _mr[837.6][836][842], _mr[1764.0][1754][1796], _mr[5698.3][5557][6009], [],
+      [`mha_v6`], _mr[873.3][856][877], _mr[3751.5][3694][4060], _mr[13778.7][13542][14543], [],
+      [`mha_sdpa`], _mr[802.4][800][850], _mr[3123.1][3031][3147], _mr[13470.8][13469][13768], [],
+      [`gqa8_v6`], _mr[234.9][233][242], _mr[600.7][599][602], _mr[2197.9][2126][2198], [],
     )
   },
   caption: [Time per decode step of one layer in µs: median of the 3 round medians, with the range of the round
-  medians (rounded to whole µs) in parentheses. `results/decode_mla.json`, rows; fp16, $B = 1$.],
+  medians (rounded to whole µs) in parentheses. `results/decode_mla.json`, rows; fp16, $B = 1$, AC power. At
+  $H = 128$, $L = 16384$ the first of the three rounds of `mla_mma` took 47541 µs, almost nine times the other
+  two; the median ignores it, and nothing in the results file tells us its cause.],
 ) <tab:mla3-times>
 
 *The matrix instructions pay.* The MMA kernel is faster than the staged kernel at every length, and the gap grows
-with $L$: from the $1.74 times$ at $L = 1024$ and $2.82 times$ at 32768 computed in #_sec("Why it is slow"), through
-$639.8 \/ 302.1 = 2.12 times$ at 4096 and $2047.7 \/ 770.4 = 2.66 times$ at 16384. Both kernels read the same bytes and do the same arithmetic; only the
+with $L$: from the $1.73 times$ at $L = 1024$ and $2.87 times$ at 32768 computed in #_sec("Why it is slow"), through
+$579.4 \/ 294.4 = 1.97 times$ at 4096 and $2084.8 \/ 780.9 = 2.67 times$ at 16384. Both kernels read the same bytes and do the same arithmetic; only the
 instructions differ. For 128 heads the staged kernel is not even in the table: the benchmark script skips it
-because it was impractically slow (bug \#18), while the MMA kernel runs 128 heads at $L = 16384$ in 5.06 ms.
+because it was impractically slow (bug \#18), while the MMA kernel runs 128 heads at $L = 16384$ in 5.43 ms.
 
 *MLA against MHA at the same head count.* At long contexts the latent kernel beats ordinary multi-head attention
-by a wide margin: at $H = 16$, $L = 32768$ it is $3638.4 \/ 1420.7 = 2.56$ times faster than our version 6 and
-$3084.6 \/ 1420.7 = 2.17$ times faster than MLX's SDPA; at $H = 128$, $L = 16384$ the factors are 2.71 and 2.52.
+by a wide margin: at $H = 16$, $L = 32768$ it is $3593.0 \/ 1413.7 = 2.54$ times faster than our version 6 and
+$3224.5 \/ 1413.7 = 2.28$ times faster than MLX's SDPA; at $H = 128$, $L = 16384$ the factors are 2.54 and 2.48.
 That is not because the MLA kernel is efficient — we will see that it is not — but because the MHA kernels must
 read $8192 \/ 1152 = 7.1$ times more bytes per token at $H = 16$, and $65536 \/ 1152 = 56.9$ times more at $H = 128$
 (`memory` in the JSON; @fig:ch6p1-kv-bytes and @tab:mla3-bytes). At $L = 1024$, $H = 16$ the picture is different: MHA's cache is only
-8.4 MB, and SDPA (145.4 µs) is only about 10% slower than the MMA kernel (131.7 µs). Short contexts are dominated by fixed
+8.4 MB, and SDPA (137.8 µs) is only about 12% slower than the MMA kernel (123.4 µs). Short contexts are dominated by fixed
 costs, as in every chapter since Chapter 0.
 
 #figure(
@@ -797,27 +807,27 @@ $t_"roof" = max("bytes" \/ 83.6 "GB/s", "FLOPs" \/ 3.16 "TFLOP/s")$, and compare
     (auto, auto, auto, auto, auto, auto),
     align: (left, right, right, right, right, right),
     table.header([Case ($H$, $L$)], [bytes (µs)], [FLOPs (µs)], [$t_"roof"$ (µs)], [measured (µs)], [ratio]),
-    [MLA MMA, 16, 32768], [451.4], [360.6], [451.4], [1420.7], [3.15],
-    [MLA MMA, 128, 16384], [225.7], [1442.3], [1442.3], [5058.8], [3.51],
-    [GQA v6, 16, 32768], [401.2], [—], [401.2], [610.3], [1.52],
-    [GQA v6, 128, 16384], [1605.0], [—], [1605.0], [2110.1], [1.31],
-    [MHA v6, 128, 16384], [12839.7], [—], [12839.7], [13688.8], [1.07],
+    [MLA MMA, 16, 32768], [451.4], [360.6], [451.4], [1413.7], [3.13],
+    [MLA MMA, 128, 16384], [225.7], [1442.3], [1442.3], [5431.5], [3.77],
+    [GQA v6, 16, 32768], [401.2], [—], [401.2], [605.7], [1.51],
+    [GQA v6, 128, 16384], [1605.0], [—], [1605.0], [2197.9], [1.37],
+    [MHA v6, 128, 16384], [12839.7], [—], [12839.7], [13778.7], [1.07],
   ),
   caption: [Roofline bound versus measurement. Bytes are `kv_bytes`, FLOPs `flops` from
   `results/decode_mla.json`; roofs 83.6 GB/s (`bandwidth.json`) and 3.16 TFLOP/s (`compute.json`). For the
   memory-bound kernels the FLOP term is far smaller and omitted. Ratio = measured / $t_"roof"$.],
 ) <tab:mla3-roof>
 
-In throughput terms the MMA kernel reaches 0.80 TFLOP/s at $H = 16$, $L = 32768$ and 0.90 TFLOP/s at $H = 128$,
-$L = 16384$ (`tflops` in the JSON): 25% and 29% of the 3.16 TFLOP/s matmul roof. Its bandwidth, 26.6 and 3.7
+In throughput terms the MMA kernel reaches 0.81 TFLOP/s at $H = 16$, $L = 32768$ and 0.84 TFLOP/s at $H = 128$,
+$L = 16384$ (`tflops` in the JSON): 26% and 27% of the 3.16 TFLOP/s matmul roof. Its bandwidth, 26.7 and 3.5
 GB/s, is a small fraction of the 83.6 GB/s roof — it does not *need* more, since each byte now feeds 30 or 242
-FLOPs. The memory-bound kernels, by contrast, run close to their roof: MHA version 6 at 78.4 GB/s ($H = 128$,
-$L = 16384$; 94% of 83.6), GQA at 55.0–63.6 GB/s at the longest lengths.
+FLOPs. The memory-bound kernels, by contrast, run close to their roof: MHA version 6 at 77.9 GB/s ($H = 128$,
+$L = 16384$; 93% of 83.6), GQA at 55.4–61.1 GB/s at the longest lengths.
 
 #key-idea[
   Absorption moves MLA decode across the ridge: from about 1 FLOP per byte (MHA) to $1.9 H$. At $H = 16$ it lands
   just below the ridge; at $H = 128$ far beyond it. A kernel for such a problem is judged against the *compute*
-  roof — and by that measure our MMA kernel, at 25–29% of 3.16 TFLOP/s, still has most of its potential
+  roof — and by that measure our MMA kernel, at 26–27% of 3.16 TFLOP/s, still has most of its potential
   untapped.
 ]
 
@@ -868,48 +878,59 @@ The full path costs, on top of the latent kernel:
     (auto, auto, auto, auto, auto, auto),
     align: (left, right, right, right, right, right),
     table.header([], [$L = 1024$], [4096], [16384], [32768], [weight-read floor]),
-    [$H = 16$], [+153.2], [+58.9], [+79.2], [+66.0], [50],
-    [$H = 128$], [+455.1], [+432.5], [+821.0], [—], [401],
+    [$H = 16$], [+140.9], [+36.9], [+62.6], [+53.3], [50],
+    [$H = 128$], [+433.3], [+418.8], [+266.8], [—], [401],
   ),
   caption: [`mla_full_mma` minus `mla_mma` median times (µs), `results/decode_mla.json`, and the time to read
-  $W_"UK"$ and $W_"UV"$ once at 83.6 GB/s. The $H = 128$, $L = 16384$ difference is within the rounds' spread
-  (`mla_mma` 5003–5614 µs, `mla_full_mma` 5650–6057 µs).],
+  $W_"UK"$ and $W_"UV"$ once at 83.6 GB/s. The $H = 128$, $L = 16384$ difference is the least reliable: the
+  rounds of `mla_mma` there were 47541, 5432 and 5339 µs, those of `mla_full_mma` 5557–6009 µs.],
 ) <tab:mla3-full>
 
-Every measured overhead is above this floor, as it must be: 59–79 µs against 50 µs at $H = 16$ for $L >= 4096$,
-and 433–821 µs against 401 µs at $H = 128$. The floor is a lower bound, not an explanation: the 153.2 µs at
-$H = 16$, $L = 1024$ is three times the floor, and we have no measurement that explains the rest.
+If every weight byte came from DRAM at 83.6 GB/s, after the kernel and with nothing overlapping, no overhead
+could be below this floor. Two of the seven are: 36.9 µs against 50 µs at $H = 16$, $L = 4096$ (every pairing of
+the two rows' rounds gives 36–49 µs), and 266.8 µs against 401 µs at $H = 128$, $L = 16384$. The other five are
+above it: 53.3 and 62.6 µs at $H = 16$ for $L >= 16384$, 419–433 µs at $H = 128$ for $L <= 4096$, and 140.9 µs at
+$H = 16$, $L = 1024$, almost three times the floor. So the floor's assumptions do not all hold in this benchmark,
+and we have not measured which one fails. Two candidates, both inferred: the benchmark calls the same step many
+times in a row, so the 4 MiB of weights at $H = 16$ may be served partly from a cache rather than from DRAM; and a
+difference of two separately timed medians carries the noise of both. At $H = 128$, $L = 16384$ the standalone
+`mla_mma` row is the row of this chapter that slowed most from battery to AC, by 7% (5431.5 versus 5058.8
+µs), which shrinks that difference. In the first run, on battery, all seven overheads happened to lie above the
+floor (59–153 µs at 16 heads and 433–821 µs at 128 heads, `results/battery-2026-11-26/decode_mla.json`) — evidence of how little a
+difference of two noisy times can bear, not that the floor held. Nor is the floor an explanation of the 140.9 µs
+at $H = 16$, $L = 1024$; we have no measurement that explains it.
 
-At long contexts with 16 heads the projections add only $1486.7 \/ 1420.7 - 1 = 4.6%$; at short contexts and with
-128 heads they are a large part of the step: at $H = 128$, $L = 1024$, the full step takes $863.7$ µs, of which
-the latent kernel is only $408.6$. At $H = 128$, $L = 1024$ the full MLA step roughly ties our MHA version 6
-(863.7 versus 869.2 µs) and is about 8% slower than SDPA (801.5 µs; the round ranges, 828–907 and 795–814 µs, do
-not overlap). From $L = 4096$ on it is much faster (1777.6 versus 3101.3 µs for SDPA). Before bug \#23 was fixed,
+At long contexts with 16 heads the projections add only $1467.0 \/ 1413.7 - 1 = 3.8%$; at short contexts and with
+128 heads they are a large part of the step: at $H = 128$, $L = 1024$, the full step takes $837.6$ µs, of which
+the latent kernel is only $404.4$. At $H = 128$, $L = 1024$ the full MLA step is about 4% faster than our MHA
+version 6 (837.6 versus 873.3 µs; rounds 836–842 and 856–877 µs, which do not overlap) and about 4% slower than
+SDPA (802.4 µs) — but SDPA's rounds, 800–850 µs, overlap the full step's, so this run does not settle that
+ordering. From $L = 4096$ on it is much faster (1764.0 versus 3123.1 µs for SDPA). Before bug \#23 was fixed,
 the projections were far more expensive (@sec:mla3-bugs).
 
 #pitfall[
   The `flops` and `kv_bytes` of the `mla_full_mma` rows count only the attention itself, so their `tflops` and
-  `gbps` (0.125 TFLOP/s at $H = 16$, $L = 1024$) understate the work done and are not comparable to a roof. Use
+  `gbps` (0.135 TFLOP/s at $H = 16$, $L = 1024$) understate the work done and are not comparable to a roof. Use
   the times for the full path, and the intensity arguments for the latent kernel.
 ]
 
 == MLA versus GQA: an honest comparison <sec:mla3-vs-gqa>
 
 The most important row of @tab:mla3-times is the last one. GQA with $H \/ 8$ KV heads is *faster than our MLA at
-every point we measured*: at $H = 16$, $L = 32768$, $610.3$ versus $1420.7$ µs ($2.33 times$); at $H = 128$,
-$L = 16384$, $2110.1$ versus $5058.8$ µs ($2.40 times$). This deserves a careful reading rather than a shrug.
+every point we measured*: at $H = 16$, $L = 32768$, $605.7$ versus $1413.7$ µs ($2.33 times$); at $H = 128$,
+$L = 16384$, $2197.9$ versus $5431.5$ µs ($2.47 times$). This deserves a careful reading rather than a shrug.
 
 *Bytes.* At the Lite shape, GQA with 2 KV heads stores $1024$ bytes per token per layer and MLA $1152$ — nearly
 the same (@tab:mla3-bytes). At the large shape GQA with 16 KV heads stores $8192$, 7.1 times more than MLA — and is
-still 2.4 times faster.
+still 2.5 times faster.
 
-*Intensity.* GQA with groups of 8 does 8 FLOPs per byte: it stays memory-bound and our version 6 runs it at 55.0 and
-63.6 GB/s (66% and 76% of the roof). MLA with 16 or 128 heads does 30 or 242 FLOPs per byte, which puts it at or
-beyond the ridge, where our kernel runs at only 25–29% of the compute roof.
+*Intensity.* GQA with groups of 8 does 8 FLOPs per byte: it stays memory-bound and our version 6 runs it at 55.4 and
+61.1 GB/s (66% and 73% of the roof). MLA with 16 or 128 heads does 30 or 242 FLOPs per byte, which puts it at or
+beyond the ridge, where our kernel runs at only 26–27% of the compute roof.
 
 *What the roofline predicts.* With both kernels at their roofs (@tab:mla3-roof), GQA would still beat MLA at the
 Lite shape (401.2 versus 451.4 µs: it reads fewer bytes, and MLA is still memory-bound there). At the DeepSeek-V2
-shape the order would flip: MLA's compute bound (1442.3 µs) is *below* GQA's memory bound (1605.0 µs). So the 2.4×
+shape the order would flip: MLA's compute bound (1442.3 µs) is *below* GQA's memory bound (1605.0 µs). So the 2.5×
 we measured at $H = 128$ is not a property of MLA; it is the distance of *our MMA kernel* from the compute roof.
 
 *What we did not measure.* MLA was proposed in the DeepSeek-V2 paper as a way to keep the modelling quality of
@@ -921,7 +942,7 @@ models, and choosing between them is a modelling decision that this chapter cann
   Honest summary: in our kernels, on this machine, GQA with $H\/8$ KV heads decodes faster than MLA. MLA's cache
   is the smallest of all (1152 bytes per token per layer at any head count, @tab:mla3-bytes). At 128 heads the
   roofline leaves room for MLA to overtake GQA, but only for a kernel within about 10% of the compute roof
-  (Exercise 12); ours runs at 29%.
+  (Exercise 12); ours runs at 27%.
 ]
 
 == What limits the MMA kernel <sec:mla3-limits>
@@ -939,13 +960,13 @@ and setting it next to the `tflops` column:
     (auto, auto, auto, auto, auto),
     align: (left, right, right, right, right),
     table.header([Shape, $L$], [splits $S$], [threadgroups], [keys per split], [TFLOP/s (`mla_mma`)]),
-    [$H = 16$, 1024], [4], [4], [256], [0.27],
-    [$H = 16$, 4096], [16], [16], [256], [0.47],
-    [$H = 128$, 1024], [4], [32], [256], [0.70],
-    [$H = 16$, 16384], [64], [64], [256], [0.74],
-    [$H = 16$, 32768], [128], [128], [256], [0.80],
+    [$H = 16$, 1024], [4], [4], [256], [0.29],
+    [$H = 16$, 4096], [16], [16], [256], [0.48],
+    [$H = 128$, 1024], [4], [32], [256], [0.71],
+    [$H = 16$, 16384], [64], [64], [256], [0.73],
+    [$H = 16$, 32768], [128], [128], [256], [0.81],
     [$H = 128$, 4096], [16], [128], [256], [0.85],
-    [$H = 128$, 16384], [16], [128], [1024], [0.90],
+    [$H = 128$, 16384], [16], [128], [1024], [0.84],
   ),
   caption: [Threadgroups launched by `mla_latent_attention_mma` (derived from `choose_splits` and the wrapper,
   @lst:mla3-wrapper) versus the measured throughput (`results/decode_mla.json`), sorted by threadgroup count.],
@@ -955,7 +976,7 @@ A threadgroup runs on one GPU core, and the M2 in this machine has 10 GPU cores.
 cores have anything to do, so the low throughput at $H = 16$, $L = 1024$ is no mystery. The split heuristic was
 tuned in Chapter 3 for *memory-bound* kernels, where a split shorter than 256 keys made the merge dominate; for a
 compute-bound kernel with 1.1 MFLOP of work per 32-key tile, smaller splits might pay (Exercise 11). From about 64
-threadgroups on, throughput levels off at 0.74–0.90 TFLOP/s: the remaining limit is *inside* a threadgroup.
+threadgroups on, throughput levels off at 0.73–0.85 TFLOP/s: the remaining limit is *inside* a threadgroup.
 
 *Inferred, not measured: what limits a single threadgroup.* Reading the code suggests four candidates; we list
 them with the arithmetic that makes each plausible, and we have not tested which dominates.
@@ -984,7 +1005,7 @@ them with the arithmetic that makes each plausible, and we have not tested which
 #check[
   At $H = 128$ eight threadgroups (one per head group) read the same latent rows. Even if none of those reads hit
   in a cache, what bandwidth would `mla_mma` need at $L = 16384$? Is that a plausible limit?
-  #text(size: 8.5pt, fill: ink-2)[(Answer: $8 dot 18 thin 874 thin 368$ bytes in 5058.8 µs is about 29.8 GB/s,
+  #text(size: 8.5pt, fill: ink-2)[(Answer: $8 dot 18 thin 874 thin 368$ bytes in 5431.5 µs is about 27.8 GB/s,
   about a third of the 83.6 GB/s roof — so DRAM bandwidth is not what limits it.)]
 ]
 
@@ -1002,7 +1023,7 @@ Bugs \#16 and \#17 are told in full, symptom to lesson, in @sec:mla2-limits; we 
   of 32768. *Lesson:* size tiles by *bytes*, not rows. (The MMA kernel stages no rows at all and uses 2688 bytes.)
 
 #bug[Bug \#18: the right algorithm on the wrong instructions][
-  The staged kernel was slow: in the final measurements 4003.2 µs at $H = 16$, $L = 32768$ (0.29 TFLOP/s), and at
+  The staged kernel was slow: in the final measurements 4055.3 µs at $H = 16$, $L = 32768$ (0.28 TFLOP/s), and at
   $H = 128$ so slow that the benchmark does not run it.
 ][
   After absorption the kernel is at or beyond the ridge (#_sec("Arithmetic intensity")): it needs *arithmetic*
@@ -1011,8 +1032,8 @@ Bugs \#16 and \#17 are told in full, symptom to lesson, in @sec:mla2-limits; we 
   than fits in registers — the register cliff of Chapter 3 again (#_sec("Why it is slow"); not observed).
 ][
   Rewrite one tile as two small matrix products with `simdgroup_matrix` $8 times 8$ MMAs (half inputs, fp32
-  accumulators, the rescale as a diagonal MMA): the kernel of @sec:mla3-mma. Result: 1420.7 µs at $H = 16$, $L = 32768$
-  (0.80 TFLOP/s, 2.82 times faster) and 5058.8 µs at $H = 128$, $L = 16384$ (0.90 TFLOP/s).
+  accumulators, the rescale as a diagonal MMA): the kernel of @sec:mla3-mma. Result: 1413.7 µs at $H = 16$, $L = 32768$
+  (0.81 TFLOP/s, 2.87 times faster) and 5431.5 µs at $H = 128$, $L = 16384$ (0.84 TFLOP/s).
 ][
   When a transformation (here absorption) turns a memory-bound operation into a compute-bound one, the
   implementation must change too: switch to the matrix instructions, and organize the per-lane state so that it
@@ -1030,10 +1051,10 @@ Bugs \#16 and \#17 are told in full, symptom to lesson, in @sec:mla2-limits; we 
 ][
   Do the batched matrix products in the weights' own dtype (MLX accumulates in fp32 internally); the remaining
   `.astype(qn.dtype)` and `.astype(latent.dtype)` on lines 55 and 114 of @lst:mla3-full convert to the activations'
-  dtype, which in our fp16 benchmark is already the weights' dtype. After the fix, the full path costs 284.9 µs
-  against 131.7 µs for the kernel at $L = 1024$ (@tab:mla3-full). The 153 µs difference is about three times the
-  50 µs needed to read the weights once, and we have not explained the rest; at $L >= 4096$ the difference is
-  59–79 µs.
+  dtype, which in our fp16 benchmark is already the weights' dtype. After the fix, the full path costs 264.3 µs
+  against 123.4 µs for the kernel at $L = 1024$ (@tab:mla3-full). The 141 µs difference is almost three times the
+  50 µs needed to read the weights once from DRAM, and we have not explained the rest; at $L >= 4096$ the
+  difference is 37–63 µs, at $L = 4096$ even below that floor (@sec:mla3-full).
 ][
   A dtype cast is a full read and write of the tensor. In a decode step, which is all about bytes, look for
   per-step casts and copies of *weights* — they are as large as a short KV cache and are paid on every token.
@@ -1053,17 +1074,18 @@ Bugs \#16 and \#17 are told in full, symptom to lesson, in @sec:mla2-limits; we 
 - *Intensity.* Every head reads every latent row: about $1.9 H$ FLOP per byte. With $H = 16$ that is 30, just
   below the M2's ridge of 37.8; with $H = 128$ it is 242. MLA turns decode *compute-bound*.
 - *Kernel 1 (staged)* copies tiles into threadgroup memory and computes dot products per lane. It ran into two
-  pipeline limits (448 threads for that kernel; 32 KiB threadgroup memory) and was too slow — 0.29 TFLOP/s at
+  pipeline limits (448 threads for that kernel; 32 KiB threadgroup memory) and was too slow — 0.28 TFLOP/s at
   $H = 16$ and impractical at $H = 128$.
 - *Kernel 2 (MMA)* computes each 32-key tile as $S = tilde(Q) K^top$ and $O <- "diag"(bold(gamma)) O + P C$
   with `simdgroup_matrix` $8 times 8$ MMAs: one score tile per SIMD-group, 16 output accumulators per SIMD-group
   (32 floats per lane, independent of $H$), an online-softmax row step by 16 threads in threadgroup memory, and
   padded tiles whose extra keys get $p = 0$ (padding rows must hold finite values).
-- *Results* (on battery). MMA beats staged by $1.7$–$2.8 times$; MLA beats MHA at equal head count by $2.2$–$2.7
-  times$ at the longest contexts; the full path adds 59–153 µs at 16 heads (the weight-read floor is 50 µs) and
-  433–821 µs at 128 heads (floor 401 µs). The MMA kernel
-  reaches 0.80–0.90 TFLOP/s, 25–29% of the 3.16 TFLOP/s roof, and GQA with $H\/8$ KV heads is 2.3–2.4 times
-  faster in our kernels; at 128 heads only an MLA kernel near the compute roof (above about 90% of it) could win.
+- *Results* (AC power, on a quiet machine; a first run on battery agreed to within ±10% on 95% of the rows).
+  MMA beats staged by $1.7$–$2.9 times$; MLA beats MHA at equal head count by $2.3$–$2.5 times$ at the longest
+  contexts; the full path adds 37–141 µs at 16 heads and 267–433 µs at 128 heads — two of these below the
+  weight-read "floors" of 50 and 401 µs, which therefore do not bound this benchmark. The MMA kernel reaches
+  0.81–0.84 TFLOP/s at the longest contexts, 26–27% of the 3.16 TFLOP/s roof, and GQA with $H\/8$ KV heads is
+  2.3–2.5 times faster in our kernels; at 128 heads only an MLA kernel near the compute roof (above about 90% of it) could win.
 - *Method.* Count FLOPs and bytes before choosing instructions; respect per-pipeline limits; label inferred
   causes as inferred; and look for costs (like weight casts) outside the kernel you are optimizing.
 
@@ -1171,7 +1193,7 @@ benchmarks while anything else uses the GPU (bug \#15 of Chapter 3). Full soluti
   *When would MLA beat GQA?* Suppose a better MLA kernel reached a fraction $f$ of the 3.16 TFLOP/s roof and the
   GQA kernel ran at 83.6 GB/s. (a) For the DeepSeek-V2 shape ($H = 128$) at length $L$, write the two times as
   functions of $f$ and $L$ (use the `flops` and `kv_bytes` formulas of `bench/decode_mla.py`). (b) For which $f$
-  does MLA win? (c) Our kernel has $f approx 0.29$ there. Name the change from @sec:mla3-limits you would try first,
+  does MLA win? (c) Our kernel has $f approx 0.27$ there. Name the change from @sec:mla3-limits you would try first,
   and the measurement that would tell you whether it helped.
 ]
 
@@ -1355,17 +1377,31 @@ benchmarks while anything else uses the GPU (bug \#15 of Chapter 3). Full soluti
 ]
 
 #solution[
-  (a) $H = 16$: $1420.7 \/ 770.4 = 1.84$ for a doubling of $L$. $H = 128$: $5058.8 \/ 1345.1 = 3.76$ for a
-  quadrupling. A kernel with time exactly proportional to $L$ would give 2 and 4; both are a little less, because
-  part of the time is fixed (launch, merge) and because throughput still rose with $L$ (@tab:mla3-occ).
+  (a) $H = 16$: $1413.7 \/ 780.9 = 1.81$ for a doubling of $L$. $H = 128$: $5431.5 \/ 1345.2 = 4.04$ for a
+  quadrupling. A kernel with time exactly proportional to $L$ would give 2 and 4. The first is less, because part
+  of the time is fixed (launch, merge) and because throughput still rose with $L$ (@tab:mla3-occ: 0.73 to 0.81
+  TFLOP/s). The second is slightly *more* than 4: throughput fell from 0.85 to 0.84 TFLOP/s, though both points
+  launch 128 threadgroups. A 1% difference is within this benchmark's run-to-run noise — the first run, on
+  battery, gave $5058.8 \/ 1345.1 = 3.76$ for the same ratio — so the honest answer is that at $H = 128$ the time
+  is proportional to $L$ from 4096 on, as far as these measurements can tell.
 
-  (b) The medians say version 6 (1677.7 µs) beats SDPA (1823.5 µs). But SDPA's rounds range from 1565 to 1826 µs,
-  and version 6's from 1589 to 1698: the ranges overlap, and SDPA's best round is faster than version 6's best.
-  The ordering is not trustworthy; on battery, a difference of 9% at this point is within the noise.
+  (b) The medians say SDPA (1616.6 µs) beats version 6 (1731.2 µs), by 7%. SDPA's rounds range from 1604 to
+  1682 µs and version 6's from 1731 to 1825: the ranges do not overlap, so within this run the ordering holds. But
+  the first run of the same benchmark, on battery (`results/battery-2026-11-26/decode_mla.json`), had the opposite
+  medians (version 6 1677.7 µs, SDPA 1823.5 µs) with overlapping ranges. Three rounds within one run say nothing
+  about the variation between runs; a 7% difference between two kernels should be checked with interleaved
+  comparisons repeated in separate sessions before it is trusted. Chapter 3, section “Versus MLX's SDPA, at every
+  $L$”, does exactly that for version 6 against SDPA (`results/ab_summary.json`): in five interleaved sessions on
+  AC, at $L = 32768$, $B = 1$, fp16, batched timing, version 6 was faster in every session for all three GQA
+  shapes, with medians of the session ratios 0.936 (range 0.931–0.964), 0.978 (0.942–0.989) and 0.968
+  (0.953–0.978) for Llama 3.2 1B, Qwen 2.5 1.5B and Llama 3 8B. Those are GQA shapes at a different $L$, not this
+  chapter's 128-head MHA shape at $L = 16384$, so they do not settle this row; they show the method that would.
 
-  (c) The extra cost is 58.9–79.2 µs for $L = 4096$ to 32768 (153.2 µs at $L = 1024$ is an outlier that the
-  remaining data does not explain), with no trend in $L$ — consistent with a fixed cost of about 60–80 µs, of which
-  about 50 µs is the minimum time to read the 4 MiB of weights.
+  (c) The extra cost is 36.9–62.6 µs for $L = 4096$ to 32768 (140.9 µs at $L = 1024$ is an outlier that the
+  remaining data does not explain), with no clear trend in $L$ — consistent with a fixed cost of about 40–60 µs.
+  That is about the 50 µs needed to read the 4 MiB of weights from DRAM, and at $L = 4096$ it is below it: either
+  not every weight byte comes from DRAM on every call, or the difference of two medians is off by more than 13 µs
+  (@sec:mla3-full discusses both).
 ]
 
 #solution[

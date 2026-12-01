@@ -2,21 +2,53 @@
 
 ## Current milestone
 **All milestones 0–7 complete** (code, tests, benchmarks, chapters, combined book). M0/M1 re-run on AC with the hot-GPU
-protocol (2026-11-27) is published as a reproducibility check (results/rerun-2026-11-27-ac/, bug #24); no open items.
+protocol (2026-11-27) is published as a reproducibility check (results/rerun-2026-11-27-ac/, bug #24). M5–M7 re-run on
+AC on a quiet machine (2026-11-30/12-01 local time; battery files kept in results/battery-2026-11-26/, bug #25) and headline claims
+checked by 5-session interleaved A/B (results/ab_summary.json). Chapters 5–7 / combined book to be updated to the AC data.
 
 ## Status by milestone
 | # | Milestone | Code | Tests | Bench | Chapter PDF | Commit |
 |---|-----------|------|-------|-------|-------------|--------|
 | 0 | Setup & hardware characterization | ✅ | ✅ 22 | ✅ | ✅ ch00 (47 pp) | ✅ |
 | 1 | Metal kernel fundamentals | ✅ | ✅ 254 | ✅ | ✅ ch01 (54 pp) | ✅ |
-| 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (45 pp) | ✅ |
-| 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (53 pp) | ✅ |
+| 2 | Attention: math + naive kernel | ✅ | ✅ 103 | ✅ | ✅ ch02 (46 pp) | ✅ |
+| 3 | Flash-decoding | ✅ | ✅ 632 | ✅ | ✅ ch03 (54 pp) | ✅ |
 | 4 | Paged KV cache | ✅ | ✅ 118 | ✅ | ✅ ch04 (46 pp) | ✅ |
-| 5 | Quantized KV cache | ✅ | ✅ 178 | ✅ (battery) | ✅ ch05 (55 pp) | ✅ |
-| 6 | MLA decode | ✅ | ✅ 70 | ✅ (battery) | ✅ ch06 (52 pp) | ✅ |
-| 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (battery) | ✅ ch07 (51 pp) | ✅ |
+| 5 | Quantized KV cache | ✅ | ✅ 178 | ✅ (AC re-run 2026-11-30) | ✅ ch05 (56 pp) | ✅ |
+| 6 | MLA decode | ✅ | ✅ 70 | ✅ (AC re-run 2026-11-30) | ✅ ch06 (54 pp) | ✅ |
+| 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (AC re-run 2026-12-01) | ✅ ch07 (56 pp) | ✅ |
 
 ## Log
+- 2026-12-01: **M5–M7 re-run on AC on a quiet machine; headline claims measured as interleaved A/B across sessions.**
+  - Quiet-machine gate added to bench/harness.py: `require_ac_power()` now calls `wait_for_quiet()` (≥ 300 s without
+    keyboard/mouse input and 1-min load ≤ 4.0; skip with METAL_ATTENTION_NO_QUIET_WAIT=1); every JSON's metadata now
+    records load_avg_1m/5m/15m and user_idle_s (no process names). Why: the first Phase-1 attempt ran with a high
+    load average from background processes (that attempt's JSON was not kept).
+  - Re-run on AC (UTC end times from metadata): decode_quant 04:11:55, decode_mla 04:12:50 (both battery 76 %, load
+    2.37 / 3.72, idle 405 / 460 s). e2e was run once more because user input was detected near the end of the first
+    AC attempt (that attempt's JSON was not kept); the cited run ended 05:51:33 (battery 80 %, load 3.01, idle 807 s).
+    The battery JSONs moved to results/battery-2026-11-26/; bench/compare_battery.py → comparison.json (see #25).
+    Accuracy and memory sections are byte-identical (deterministic); kv_quant_quality.json unchanged. Plots
+    m5_*/m6_*/m7_* regenerated from the AC files.
+  - 5 A/B sessions (bench/ab_sessions.py), 05:51, 06:53, 07:55, 08:57, 09:59 UTC, ~115 s each, AC, start load
+    1.65–3.01: ratio = time(ours)/time(baseline) per interleaved round (order alternating), 15 rounds × 8 calls per
+    evaluation for kernels (fp16, B = 1, L = 32768, or 1024 for auto), 4 rounds for e2e. Summary
+    (results/ab_summary.json, median of session medians, session range): v6/SDPA 0.936 (0.931–0.964) Llama-3.2-1B,
+    0.978 (0.942–0.989) Qwen2.5-1.5B, 0.968 (0.953–0.978) Llama-3-8B — ours faster in every session; auto/SDPA at
+    L = 1024 1.099 (1.087–1.118) Qwen, slower in every session, and 1.017 (0.914–1.038) Llama-3-8B, mixed; paged
+    (block 16)/contiguous 1.066 (1.048–1.076) Qwen and 1.008 (1.001–1.024) Llama-3-8B, slower in every session;
+    int8 / k8v4 vs fp16 on Qwen 1.072 (1.051–1.086) / 1.129 (1.114–1.141), slower in every session, on Llama-3-8B
+    0.801 (0.767–0.810) / 0.805 (0.764–0.816), faster in every session; e2e fp16/stock decode step at L = 2048
+    1.026 (1.025–1.030), slower in every session. No headline claim flips.
+  - New scripts: bench/ab_sessions.py (one session → results/ab/session-<UTC>.json; --summarize → ab_summary.json),
+    bench/compare_battery.py, bench/plot_ab.py (results/plots/ab_ratios.{svg,png}). README updated (AC numbers,
+    A/B table, reproduction commands, quiet-machine gate).
+  - Book revised via a workflow (editor → adversarial number check against the JSONs → fixer, per chapter):
+    Ch. 5–7 now cite the AC files throughout (battery asides replaced by provenance notes); Ch. 5's bug #21
+    diagnosis rewritten ("fewer bytes help only above the work floor": being at the roof is neither necessary nor
+    sufficient); new Ch. 7 section "How sure are the headline claims?" (fig. ab_ratios, table, exercise, glossary);
+    A/B asides in Ch. 3 (v6/auto vs SDPA) and Ch. 4 (paging overhead). Pages: ch03 54, ch05 56, ch06 54, ch07 56;
+    combined book 418 pages, 194 index terms.
 - 2026-11-27: Charger working. **M0/M1 re-run on AC with the hot-GPU protocol** (bandwidth, compute, vector_add,
   reduction, softmax) → results/rerun-2026-11-27-ac/ + bench/compare_rerun.py (comparison.json,
   plots/m01_rerun_variation). The re-run did not confirm the "small sizes were measured cold" expectation, and its
@@ -201,20 +233,58 @@ protocol (2026-11-27) is published as a reproducibility check (results/rerun-202
    fanless thermal state, background activity. → kept the original files as the cited results; published the
    re-run beside them; Ch. 0/1 explain it. *Lesson:* the spread *within* one session underestimates the spread
    *between* sessions; quote percent-of-roof numbers as ±~10%, and small-size numbers as rough.
+25. **Battery-era M5–M7 numbers vs AC.** The M5–M7 benchmarks were first run on battery (2026-11-26 local; metadata
+   2026-11-27 01:38–01:42 UTC) and re-run on AC on a quiet machine (kernels ended 2026-11-30 23:11–23:13 local,
+   e2e 2026-12-01; dates local, America/New_York). Per matched row (speed ratio = battery median / AC median,
+   results/battery-2026-11-26/comparison.json): decode_quant median 1.035 (0.95–2.22, 72 % of 76 rows within ±10 %),
+   decode_mla 1.008 (0.93–1.13, 95 % of 39), e2e 0.998 (0.96–1.17, 90 % of 20). Most rows agree, but the rows that
+   moved carried qualitative claims in Ch. 5–7:
+   - Qwen L = 1024 fp16 v6 was 2.22× slower on battery (bimodal rounds): the "1.4–1.6×" quantized "speed-ups" there
+     (already flagged as an artifact in Ch. 5) become 0.83–0.85×; SDPA/v6 2.29 → 1.24.
+   - Llama-3.2-1B L = 32768: fp16 v6 1044.7 → 823.3 µs (77 → 97.5 % of the read roof); quantized 0.74–0.87 →
+     0.88–0.92×; SDPA was 1.09× faster than v6 there, now v6 is faster on all three shapes at L = 32768 (SDPA 0.96×).
+     So bug #21's "only the shape whose fp16 kernel runs at the roof gains" no longer separates the shapes:
+     Llama-3.2-1B is at the roof too and still loses. Ch. 5's per-row work-floor model does (and Llama-3-8B gains 1.11–1.13× already at L = 4096 with fp16 at 78 % of
+     the roof, so being at the roof is neither necessary nor sufficient; Ch. 5's diagnosis section was renamed
+     "fewer bytes help only above the work floor"): per row, fp16 3.14 ns
+     (roof 3.06 ns at D = 64) vs quantized 3.42–3.58 ns — with D = 64 the per-row work is above the fp16 byte time.
+   - Llama-3-8B quantized gains 1.07–1.09 / 1.22–1.24 / 1.24–1.31× → 1.11–1.13 / 1.24–1.27 / 1.28–1.38× at
+     L = 4096 / 16384 / 32768 (A/B at 32768: 1.25× int8, 1.24× k8v4); at L = 1024 7–11 % → 3.6–6.5 % slower; all other
+     quantized rows 1–17 % slower. At L = 32768 the five formats span 1212.9–1303.9 µs (7.5 %, was 5 %) for 2.1×
+     different bytes: still not bandwidth-bound.
+   - e2e: fp16 vs stock 2.4–11.0 % slower → on par at 512 (0.3 % faster), 2.7 / 8.9 / 10.0 % slower at 2048 / 8192 /
+     16384 (largest gap now at 16K, not 8K); int8 now beats k8v4 at 8192 (48.8 vs 46.6 tok/s; was 47.7 vs 47.8);
+     quantized caches cost 9–17 % (was 11–17 %) of fp16 tok/s. The `no_attn` timing variant was 8–17 % slower on
+     battery, so the attention share f_stock was underestimated: 6.4 / 18.7 / 23.3 / 35.2 % → 16.9 / 27.3 / 35.9 /
+     43.8 % at 512 / 2048 / 8192 / 16384, and the Amdahl ceiling at 512 tokens 6.8 → 20.4 %.
+   - MLA: orderings unchanged except DeepSeek-V2-Lite at L = 16384 (battery: our 16-head MHA v6 beat SDPA; AC: SDPA
+     faster at every L); SDPA at L = 32768 3085 → 3225 µs; best MMA throughput 0.90 → 0.85 TFLOP/s.
+   → cited files are now the AC ones; battery files kept beside them; Ch. 5–7 to be rewritten where claims changed;
+   headline claims re-measured as interleaved A/B over 5 sessions (none flipped). *Lesson:* a single session's
+   ratio is not a claim — especially one that rests on a row whose rounds disagree. Time "ours" and the baseline
+   interleaved in the same rounds, and repeat across sessions; claim only what holds in every session.
 - **Spec deviation (memory):** bench/e2e.py peak memory 1.49 / 1.76 / 2.11 GiB at L = 2048 / 8192 / 16384 (fp16 cache)
   exceeds the ~1.5 GB working-set guideline (4-bit model alone ≈ 0.87 GB). Swap was not monitored during the run. Disclosed in
   README Limitations and Ch. 7.
 
-## Final summary (2026-11-26)
+## Final summary (2026-11-26; M5–M7 numbers updated to the AC re-run 2026-11-30/12-01)
 - **Built:** naive → flash-decoding kernels (v0–v6 + auto), paged KV cache + kernel, int8/int4 quantized KV cache
   with fused dequant and separate K/V widths, MLA decode (staged + simdgroup_matrix MMA), mlx-lm integration.
 - **Headline results:** decode attention at L=32768 at 1.01–1.06× mx.fast SDPA on three shapes (81–86 GB/s of a
   measured 83.6 GB/s roof); paging overhead −6…+10% and 2.2–3.0× faster than padded batches; 8-bit K / 4-bit V
-  cache costs +0.8% perplexity at 44% of fp16 bytes; MLA KV 1,152 B/token/layer vs 10,240 B; real model runs on
-  our kernels with identical greedy text.
-- **Known limitations:** short-L overhead (two launches), quantized cache not faster except where fp16 is at
-  the roof (bug #21), int4 keys unusable per-token, MLA MMA at ~0.9 TFLOP/s, M5–M7 measured on battery,
+  cache costs +0.8% perplexity at 44% of fp16 bytes; quantized kernel 1.28–1.38× fp16 on Llama-3-8B at L=32768,
+  0.85–0.92× on the other shapes; MLA KV 1,152 B/token/layer vs 10,240 B (MMA kernel 1414 µs vs 3225 µs SDPA MHA
+  at L=32768); real model runs on our kernels with identical greedy text, on par with stock at 512 tokens and
+  2.7–10% slower at 2048–16384.
+- **A/B verdicts (5 sessions, results/ab_summary.json):** v6 faster than SDPA at L=32768 on all three shapes in
+  every session (ratios 0.936 / 0.978 / 0.968); auto slower than SDPA at L=1024 on Qwen (1.099) and mixed on
+  Llama-3-8B (1.017); paging slower in every session (1.066 Qwen, 1.008 Llama-3-8B); int8/k8v4 faster on
+  Llama-3-8B (0.801 / 0.805) and slower on Qwen (1.072 / 1.129) in every session; e2e fp16 slower than stock at
+  L=2048 in every session (1.026).
+- **Known limitations:** short-L overhead (two launches), quantized cache faster only where the fp16 byte time per
+  row exceeds the per-row work (Llama-3-8B, D = 128; bugs #21, #25), int4 keys unusable per-token, MLA MMA at ≤ 0.85 TFLOP/s,
   e2e peak memory 2.1 GiB at 16K (> 1.5 GB guideline), between-session variation of M0/M1 numbers (read roof 83.6 vs
-  90.4 GB/s in an AC re-run; small sizes least repeatable, bug #24).
+  90.4 GB/s in an AC re-run; small sizes least repeatable, bug #24; M5–M7 battery vs AC rows moved 0.93–2.22×,
+  bug #25).
 - **Next steps:** amortize per-key work, per-channel key quantization, fused quantize-on-append, single-launch
   short-L decode, MMA tuning, prefill kernel.

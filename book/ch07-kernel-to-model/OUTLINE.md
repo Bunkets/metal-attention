@@ -1,9 +1,13 @@
 # Chapter 7 outline
 Code commit: **8b8b894** (`git show 8b8b894:<path>`). Listings via code-listing + numbered(start)[...] verbatim.
-IMPORTANT measurement note: the results files of this chapter were produced ON BATTERY POWER (owner-approved
-override because the charger was not delivering power; metadata.power_source = "battery", ~70–87%, Low Power
-Mode off) — unlike Chapters 0–4 (AC). Say so once, plainly, and treat cross-chapter comparisons with care.
-Battery runs were noisier: quote ranges (round_medians_s) where results disagree with each other.
+IMPORTANT measurement note: the results of this chapter were first produced ON BATTERY (owner-approved override;
+kept in results/battery-2026-11-26/). They were RE-RUN ON AC on a quiet machine (2026-12-01; harness waits for
+>=300 s without input and 1-min load <= 4.0); results/e2e.json is now the AC run and the cited data. One provenance
+aside (part1, Motivation) gives bench/compare_battery.py's numbers for e2e.json (20 rows, median 0.998, range
+0.96–1.17, 90% within ±10%; no_attn rows 8–17% slower on battery). Two rounds per point: quote ranges
+(round_medians_s) where rounds disagree. Headline claims are cross-checked by interleaved A/B sessions
+(results/ab_summary.json, bench/ab_sessions.py) in part3's section "How sure are the headline claims?"
+(<sec:ab-sessions>).
 Earlier chapters 0–4 taught: roofline & measuring; Metal kernels & reductions; attention & KV cache & decode
 intensity Hq/Hkv; online softmax, split-K, v6 kernel (GQA head chunks in one threadgroup, register cliff,
 compile-time loops); paged KV cache. Refer back by section; do not re-teach.
@@ -36,14 +40,16 @@ end-to-end vs kernel-level speedup.
 = examples/generate.py walkthrough
 
 ## part3.typ
-= Results (tokens/s figure; KV memory figure; ours fp16 is slower end-to-end than stock (compute the exact per-L ratios from e2e.json; roughly 2.5–11%) — report exact
+= Results (tokens/s figure; KV memory figure; ours fp16 ties stock at L=512 and is 2.7–10.0% slower in tok/s at 2048–16384 (exact per-L ratios from e2e.json; A/B at 2048: 1.026) — report exact
   ranges and say why we think so only with evidence (kernel-level ratios from decode_flash.json at matching
   shapes; per-call overheads); quantized caches slower (bug #22))
 = Amdahl's law with our numbers (derive speedup = 1/((1-f)+f/s); f from attention-share figure; what a 2×
   faster attention kernel would buy at 512 vs 16384 tokens; compare kernel-level vs end-to-end)
 = Retrospective of the whole project (what worked, what did not, the bug log as a curriculum — summarize the
-  23 entries by theme: measurement, resource limits, numerics; honest list of limitations: battery runs in
-  Ch. 5–7, short-L overhead, quantized speed, M0/M1 cold measurements revised)
+  23 entries by theme: measurement, resource limits, numerics; honest list of limitations: first run on battery
+  in Ch. 5–7 (re-run on AC), short-L overhead, quantized speed, M0/M1 cold measurements revised)
+= How sure are the headline claims? <sec:ab-sessions> (between-session variation, Ch. 0 re-run numbers; interleaved
+  A/B method of bench/ab_sessions.py; figure ab_ratios.svg; table of 12 comparisons; what each headline claim becomes)
 = What I'd do next (amortize per-key work; KIVI-style per-channel keys; fused quantize-on-append kernel;
   paged+quantized in the model; prefill kernel; MMA tuning)
 = Summary / = Exercises (6–10, graded; Amdahl calcs, weights-vs-KV bytes, design a fused append kernel,

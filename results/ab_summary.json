@@ -1,0 +1,424 @@
+{
+  "benchmark": "ab_summary",
+  "metadata": {
+    "timestamp_utc": "2026-12-01T10:01:38+00:00",
+    "device_name": "Apple M2",
+    "gpu_architecture": "applegpu_g14g",
+    "memory_size_bytes": 8589934592,
+    "max_recommended_working_set_bytes": 5726633984,
+    "macos_version": "15.6",
+    "kernel": "24.6.0",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "mlx_version": "0.32.4",
+    "git_commit": "9057d84-dirty",
+    "hw_model": "Mac14,15",
+    "power_source": "AC",
+    "battery_percent": 100,
+    "low_power_mode": false,
+    "load_avg_1m": 1.58,
+    "load_avg_5m": 1.77,
+    "load_avg_15m": 1.81,
+    "user_idle_s": 14322.463165916
+  },
+  "n_sessions": 5,
+  "definition": "ratio = time(ours) / time(baseline); per-session value = median over interleaved rounds",
+  "comparisons": [
+    {
+      "name": "v6_vs_sdpa/llama3.2-1b/L32768",
+      "description": "our final kernel (v6) vs mx.fast SDPA",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        0.9642953879782314,
+        0.9362939214825032,
+        0.9400705538575699,
+        0.9336390061495785,
+        0.9311209677236724
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 0.9362939214825032,
+      "min_session_median": 0.9311209677236724,
+      "max_session_median": 0.9642953879782314,
+      "pooled_round_p10": 0.9286250761017985,
+      "pooled_round_p90": 0.9672739043420815,
+      "ours_faster_in_every_session": true,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "v6_vs_sdpa/qwen2.5-1.5b/L32768",
+      "description": "our final kernel (v6) vs mx.fast SDPA",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        0.9776005516163713,
+        0.9417144403182673,
+        0.9738576102005294,
+        0.9785821622677455,
+        0.9894954622352626
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 0.9776005516163713,
+      "min_session_median": 0.9417144403182673,
+      "max_session_median": 0.9894954622352626,
+      "pooled_round_p10": 0.9393018312106026,
+      "pooled_round_p90": 0.9926112260558587,
+      "ours_faster_in_every_session": true,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "v6_vs_sdpa/llama3-8b/L32768",
+      "description": "our final kernel (v6) vs mx.fast SDPA",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        0.9705817087409158,
+        0.9677554731036098,
+        0.9669379726614806,
+        0.9530379497296151,
+        0.9779219568746033
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 0.9677554731036098,
+      "min_session_median": 0.9530379497296151,
+      "max_session_median": 0.9779219568746033,
+      "pooled_round_p10": 0.931027807025852,
+      "pooled_round_p90": 0.9972139866199288,
+      "ours_faster_in_every_session": true,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "auto_vs_sdpa/qwen2.5-1.5b/L1024",
+      "description": "auto dispatch vs mx.fast SDPA at short context",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.1183619212312257,
+        1.0989416329902724,
+        1.086617019965903,
+        1.0944667559175127,
+        1.1015275531429178
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.0989416329902724,
+      "min_session_median": 1.086617019965903,
+      "max_session_median": 1.1183619212312257,
+      "pooled_round_p10": 1.0458665652380184,
+      "pooled_round_p90": 1.137851837890743,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    },
+    {
+      "name": "auto_vs_sdpa/llama3-8b/L1024",
+      "description": "auto dispatch vs mx.fast SDPA at short context",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.0366356890912645,
+        0.9454054104237543,
+        1.0174624255157854,
+        0.9139323381986512,
+        1.037677125425894
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.0174624255157854,
+      "min_session_median": 0.9139323381986512,
+      "max_session_median": 1.037677125425894,
+      "pooled_round_p10": 0.8852040737362692,
+      "pooled_round_p90": 1.0544446816397413,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "paged_bs16_vs_contiguous/qwen2.5-1.5b/L32768",
+      "description": "paged kernel (block 16) vs contiguous v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.0755346413640283,
+        1.048106975149554,
+        1.0659892490932834,
+        1.0704422610865207,
+        1.0563158236197803
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.0659892490932834,
+      "min_session_median": 1.048106975149554,
+      "max_session_median": 1.0755346413640283,
+      "pooled_round_p10": 1.031837877367358,
+      "pooled_round_p90": 1.0948021238169254,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    },
+    {
+      "name": "paged_bs16_vs_contiguous/llama3-8b/L32768",
+      "description": "paged kernel (block 16) vs contiguous v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.0008541493378058,
+        1.0244332774118488,
+        1.0077337138587128,
+        1.0044707186069175,
+        1.0142858979942204
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.0077337138587128,
+      "min_session_median": 1.0008541493378058,
+      "max_session_median": 1.0244332774118488,
+      "pooled_round_p10": 0.981297497925824,
+      "pooled_round_p90": 1.0244332774118488,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    },
+    {
+      "name": "int8_vs_fp16/qwen2.5-1.5b/L32768",
+      "description": "int8 g32 fused-dequant kernel vs fp16 v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.0716287704816236,
+        1.0505908393800791,
+        1.0864468506003193,
+        1.079366647248755,
+        1.071643532013407
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.071643532013407,
+      "min_session_median": 1.0505908393800791,
+      "max_session_median": 1.0864468506003193,
+      "pooled_round_p10": 1.0414598983686132,
+      "pooled_round_p90": 1.0936826901352257,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    },
+    {
+      "name": "k8v4_vs_fp16/qwen2.5-1.5b/L32768",
+      "description": "k8v4 g32 fused-dequant kernel vs fp16 v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.1411775831043334,
+        1.1137649364462667,
+        1.1252297640731035,
+        1.1330897199932315,
+        1.1293416356907588
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.1293416356907588,
+      "min_session_median": 1.1137649364462667,
+      "max_session_median": 1.1411775831043334,
+      "pooled_round_p10": 1.0966409059250253,
+      "pooled_round_p90": 1.1483563370657464,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    },
+    {
+      "name": "int8_vs_fp16/llama3-8b/L32768",
+      "description": "int8 g32 fused-dequant kernel vs fp16 v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        0.8101243958195186,
+        0.7671535042380836,
+        0.7897053315104495,
+        0.8014502521995275,
+        0.8086839878077777
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 0.8014502521995275,
+      "min_session_median": 0.7671535042380836,
+      "max_session_median": 0.8101243958195186,
+      "pooled_round_p10": 0.7567054008554758,
+      "pooled_round_p90": 0.8152277080290651,
+      "ours_faster_in_every_session": true,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "k8v4_vs_fp16/llama3-8b/L32768",
+      "description": "k8v4 g32 fused-dequant kernel vs fp16 v6, same splits",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        0.7977662131793112,
+        0.7637817710812985,
+        0.8050016293010852,
+        0.8164568474339069,
+        0.8109097220219201
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 0.8050016293010852,
+      "min_session_median": 0.7637817710812985,
+      "max_session_median": 0.8164568474339069,
+      "pooled_round_p10": 0.7493582578431841,
+      "pooled_round_p90": 0.8215726193217097,
+      "ours_faster_in_every_session": true,
+      "ours_slower_in_every_session": false
+    },
+    {
+      "name": "e2e_fp16_vs_stock/qwen2.5-1.5b-4bit/L2048",
+      "description": "median decode step, our fp16 kernels vs stock mlx-lm (bench.e2e.run_one)",
+      "n_sessions": 5,
+      "session_median_ratios": [
+        1.0304944449849134,
+        1.0264444895719418,
+        1.0259422048532267,
+        1.0245129811884555,
+        1.0285989277611425
+      ],
+      "session_starts_utc": [
+        "2026-12-01T05:51:39.641128+00:00",
+        "2026-12-01T06:53:39.898572+00:00",
+        "2026-12-01T07:55:41.722547+00:00",
+        "2026-12-01T08:57:43.084329+00:00",
+        "2026-12-01T09:59:43.446430+00:00"
+      ],
+      "power_sources": [
+        "AC",
+        "AC",
+        "AC",
+        "AC",
+        "AC"
+      ],
+      "median_of_session_medians": 1.0264444895719418,
+      "min_session_median": 1.0245129811884555,
+      "max_session_median": 1.0304944449849134,
+      "pooled_round_p10": 1.0044115454256524,
+      "pooled_round_p90": 1.0520774203913776,
+      "ours_faster_in_every_session": false,
+      "ours_slower_in_every_session": true
+    }
+  ]
+}

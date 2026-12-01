@@ -5,7 +5,9 @@
 // scale/zero in fp16), and bit packing (nibble order, a byte by hand, the bytes-per-token formula and table).
 // Measured numbers: results/decode_quant.json (metadata.power_source; memory rows; the speed rows of
 // llama3-8b at L = 32768: fp16_v6, int8_g32, int4_g32, k8v4_g32, fields median_s, round_medians_s, bytes_read,
-// gbps_on_bytes_read, pct_of_peak_read; peak_read_gbps_used), results/bandwidth.json summary
+// gbps_on_bytes_read, pct_of_peak_read; peak_read_gbps_used; AC re-run of 2026-12-01),
+// results/battery-2026-11-26/comparison.json (decode_quant summary of the battery-vs-AC comparison),
+// results/bandwidth.json summary
 // (peak_read_gbps, peak_read_range_gbps; recall). Every other number is arithmetic shown in the text.
 // Listings: `git show 8b8b894:src/metal_attention/kv_cache/quant.py`, lines 50–52 and 68–72, verbatim.
 #import "../template.typ": *
@@ -143,9 +145,9 @@ extra arithmetic of decoding the small numbers "for free", the kernel should run
 
 Here is the strongest case for that claim in our measurements. For the Llama-3-8B shape ($H_q = 32$,
 $H_"kv" = 8$, $D = 128$) at context length $L = 32768$, Chapter 3's version 6 reads the fp16 cache of one layer,
-#[134,217,728] bytes, in a median of 1595.0 µs, which is 84.1 GB/s, 100.6% of the 83.6 GB/s roof
-(`results/decode_quant.json`, row `llama3-8b`, $L = 32768$, `fp16_v6`). The kernel *is* at the roof; it cannot
-read fp16 faster. If the int8 and int4 versions also ran at the roof, they would take
+#[134,217,728] bytes, in a median of 1674.5 µs, which is 80.2 GB/s, 95.8% of the 83.6 GB/s roof
+(`results/decode_quant.json`, row `llama3-8b`, $L = 32768$, `fp16_v6`). The kernel is within 5% of the roof; it
+cannot read fp16 much faster. If the int8 and int4 versions also ran at the roof, they would take
 
 $ #[75,497,472] "B" / (83.6 "GB/s") approx 903 "µs" quad "and" quad #[41,943,040] "B" / (83.6 "GB/s") approx 502 "µs", $
 
@@ -154,15 +156,23 @@ counts are the `bytes_read` fields of the same file; they count K and V only). T
 and the kernel needed to test the prediction, and then tests it, together with a second question the
 prediction ignores: *is a model that reads a 4-bit cache still accurate?*
 
-We will find that compression is not speed: the prediction holds only for a kernel that was already running at
-the roof, and in most of our measurements it was not (#_sec("Speed")). And we will find that keys and values
+We will find that compression is not speed: the prediction holds only where the kernel's other work per key is
+small enough to stay below the fp16 time once the bytes shrink. Being at the roof makes that likely but does not
+guarantee it, and only one of our three model shapes passes the test (#_sec("Speed")). And we will find that keys and values
 are not alike: 4-bit values cost a real model almost nothing, while 4-bit keys destroy it (#_sec("Accuracy on a real model")). Both lessons generalize far beyond this project.
 
-*A note on the measurements.* Unlike Chapters 0–4, which were measured on AC power, the speed results of this
-chapter were measured on *battery power* (`metadata.power_source` is `"battery"` in `decode_quant.json`; Low
-Power Mode was off), because the charger was not delivering power at the time. Battery runs were noisier, so
-where it matters we quote the range of the five round medians as well as the median. For the row above the
-five round medians range from 1553.4 to 1670.9 µs. Comparisons across chapters deserve extra care.
+*A note on the measurements.* The speed results of this chapter were first measured on *battery power*
+(2026-11-26), because the charger was not delivering power at the time. They were then re-run on AC power on a
+quiet machine (`bench/harness.py` waits for 300 s without keyboard or mouse input and a 1-minute load average of
+at most 4.0); the file this chapter quotes, `results/decode_quant.json`, is that re-run (`metadata.power_source`
+is `"AC"`, timestamp 2026-12-01). The battery files are kept in `results/battery-2026-11-26/`, and
+`bench/compare_battery.py` compares them row by row: over the 76 speed rows, the battery median divided by the AC
+median has a median of 1.035 and ranges from 0.95 to 2.22, and 72% of rows agree within ±10%. The rows that
+moved most were the short $L = 1024$ rows (the largest, Qwen fp16, is discussed in #_sec("Speed")) and the
+Llama-3.2-1B rows at $L = 32768$: there the battery fp16 time, 1044.7 µs, was only 77% of the roof, against
+823.3 µs and 97% on AC, and the quantized formats moved by 1.33–1.51×. The battery data would have told us that
+this shape was well below the roof; it is not. The accuracy and memory results are deterministic and identical in both runs. For the row above, the five
+round medians of the AC run range from 1594.7 to 1701.5 µs.
 
 *The plan.* Three ideas carry the chapter, and we name them now so that you can watch for them:
 

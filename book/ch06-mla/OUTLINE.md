@@ -1,9 +1,11 @@
 # Chapter 6 outline
 Code commit: **8b8b894** (`git show 8b8b894:<path>`). Listings via code-listing + numbered(start)[...] verbatim.
-IMPORTANT measurement note: the results files of this chapter were produced ON BATTERY POWER (owner-approved
-override because the charger was not delivering power; metadata.power_source = "battery", ~70–87%, Low Power
-Mode off) — unlike Chapters 0–4 (AC). Say so once, plainly, and treat cross-chapter comparisons with care.
-Battery runs were noisier: quote ranges (round_medians_s) where results disagree with each other.
+Measurement note: the results of this chapter were first produced ON BATTERY POWER (2026-11-26; owner-approved
+because the charger was not delivering power). They were RE-RUN ON AC POWER on a quiet machine (2026-12-01;
+bench/harness.py require_ac_power + wait_for_quiet); results/decode_mla.json is now the AC run and is what the text
+cites. The battery file is kept in results/battery-2026-11-26/ and compared by bench/compare_battery.py
+(comparison.json: 39 rows, median battery/AC ratio 1.008, range 0.93–1.13, 95% within ±10%). Say so once, in the
+Results pitfall, as a lesson; quote ranges (round_medians_s) where results disagree with each other.
 Earlier chapters 0–4 taught: roofline & measuring; Metal kernels & reductions; attention & KV cache & decode
 intensity Hq/Hkv; online softmax, split-K, v6 kernel (GQA head chunks in one threadgroup, register cliff,
 compile-time loops); paged KV cache. Refer back by section; do not re-teach.
@@ -36,7 +38,7 @@ simdgroup_matrix, tile, threadgroup memory staging, pipeline limits (max threads
   place on the roofline: near or beyond the ridge — MLA turns decode compute-bound)
 = Kernel 1: staged in threadgroup memory (decode_mla.metal; cooperative tile copy; one SIMD-group per head;
   lanes own 16 latent + 2 RoPE elements, reuse latent registers as value; pipeline limits bugs #16/#17)
-= Why it is slow (bug #18: 0.42 TFLOP/s at H=16, register spills at H=128)
+= Why it is slow (bug #18: 0.28 TFLOP/s at H=16, register spills at H=128)
 
 ## part3.typ
 = Kernel 2: the matrix unit (decode_mla_mma.metal: simdgroup_matrix 8×8 tiles; S = Q~Kᵀ per 32-key tile, one
@@ -44,7 +46,7 @@ simdgroup_matrix, tile, threadgroup memory staging, pipeline limits (max threads
   MMA; output tiles ownership; padding/masking rule; cetz diagram of tile ownership)
 = Results (time figure; MLA MMA vs MHA/GQA at equal head counts; roofline figure; full path incl. absorption
   (bug #23 fix); MLA vs GQA honest comparison: GQA with H/8 KV heads reads similar bytes but stays memory-bound
-  and is faster in our kernels; what limits MMA kernel (0.8–0.9 TFLOP/s vs 3.16 matmul) — inferred causes
+  and is faster in our kernels; what limits MMA kernel (0.81–0.84 TFLOP/s at the longest contexts vs 3.16 matmul) — inferred causes
   labelled as such)
 = Bugs and lessons (#16 #17 #18 #23)
 = Summary / = Exercises (8–12, graded; absorption derivation variants, intensity calc, RoPE proof, tile

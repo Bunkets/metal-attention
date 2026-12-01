@@ -1,9 +1,11 @@
 // part3.typ — Chapter 5, third part: accuracy on a real model (perplexity, fake-quantization isolation, outlier
-// channels, why keys differ from values, the k8v4 format), speed (bug #21 analysis, battery caveat), memory,
+// channels, why keys differ from values, the k8v4 format), speed (bug #21 analysis, AC re-run and A/B ratios), memory,
 // bugs & lessons, summary, exercises, glossary, further reading, and the appendix with full solutions.
 // Numbers: results/kv_quant_quality.json (real model), results/decode_quant.json (speed, memory, synthetic
-// accuracy), results/bandwidth.json summary.peak_read_gbps (83.6 GB/s, recall only), results/e2e.json (bug #22
-// only, labelled), or arithmetic on those numbers shown in the text.
+// accuracy; AC re-run of 2026-12-01), results/ab_summary.json (int8_vs_fp16, k8v4_vs_fp16 at L32768),
+// results/bandwidth.json summary.peak_read_gbps (83.6 GB/s, recall only), results/e2e.json (bug #22 only,
+// labelled; AC re-run of 2026-12-01), results/battery-2026-11-26/comparison.json (e2e summary, bug #22 only;
+// battery e2e.json for the three battery tokens/s), or arithmetic on those numbers shown in the text.
 // Listings: `git show 8b8b894:<path>`, line ranges stated in each caption.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
@@ -147,8 +149,8 @@ maximum and mean absolute *logit difference*. The variants are:
   size; `k8v4` stores keys in 8 bits and values in 4 (more on it in @sec:q3-k8v4).
 - `fake_*` variants, explained in @sec:q3-fake.
 
-This experiment measures accuracy only; no time is taken, so the power source (the run was on battery, see
-@sec:ch5-motivation) does not affect any number in this section. The JSON's metadata records the working tree as
+This experiment measures accuracy only; no time is taken, so the power source (the run, of 2026-11-25, was on battery)
+does not affect any number in this section. The JSON's metadata records the working tree as
 `1808ef2-dirty`; that code was committed as `7c1c62d`. Between `7c1c62d` and `8b8b894`, the commit this chapter
 quotes, git shows that the only change to the quantized kernel is *how* codes are loaded (one vector load instead
 of several byte loads; @sec:q3-speed). The loaded codes and the arithmetic on them are the same.
@@ -447,9 +449,10 @@ values. All formats are timed in 5 interleaved rounds; a round's number is the m
 back-to-back calls; the reported time is the median of the 5 rounds. The *speed-up* is the time of our fp16
 kernel divided by the time of the format. "Bytes read" counts what the kernel must read: codes, scales and zeros.
 
-*Power.* As noted in @sec:ch5-motivation, these runs were made on battery and were noisier than those of
-Chapters 0–4. We quote the range of round medians where it matters and compare formats only *within* this file
-(all measured in the same interleaved rounds), never against the times of earlier chapters.
+*Power.* The numbers below are the AC re-run of 2026-12-01 on a quiet machine (@sec:ch5-motivation tells
+the history: the first run was on battery). We still quote the range of round medians where it matters, and we
+compare formats only *within* this file (all measured in the same interleaved rounds), never against the times
+of earlier chapters.
 
 == Results <sec:q3-speed-results>
 
@@ -457,9 +460,9 @@ Chapters 0–4. We quote the range of round medians where it matters and compare
   placement: auto,
   image("../../results/plots/m5_quant_speedup.svg", width: 100%),
   caption: [Speed-up of each format over our fp16 kernel (version 6) for one decode step, $B = 1$, three model
-  shapes, $L = 2^(10) dots 2^(15)$. Above 1 is faster. Medians of 5 interleaved rounds, measured on battery power;
-  `speed` rows of `results/decode_quant.json`, plotted by `bench/plot_m5.py`. The Qwen points at $L = 1024$ are a
-  noise artifact (see text).],
+  shapes, $L = 2^(10) dots 2^(15)$. Above 1 is faster. Medians of 5 interleaved rounds, measured on AC power;
+  `speed` rows of `results/decode_quant.json`, plotted by `bench/plot_m5.py`. Of the quantized formats, only Llama-3-8B at
+  $L >= 4096$ rises above 1; MLX's SDPA on the fp16 cache (dashed) does at $L <= 16384$ on the two small shapes.],
 ) <fig:q3-speedup>
 
 #figure(
@@ -471,18 +474,18 @@ Chapters 0–4. We quote the range of round medians where it matters and compare
       align: (left, right, right, right, right, right, right, right, right, right, right),
       table.header([Shape], [$L$], [fp16 (µs)], [rounds (µs)], [roof], [SDPA], [i8 g32], [i8 g128],
         [i4 g32], [i4 g128], [k8v4]),
-      [Llama-3.2-1B], [1024], [83.3], [82.4–84.4], [30%], [1.20], [0.85], [—], [0.84], [—], [0.87],
-      [], [4096], [181.6], [177.0–192.9], [55%], [1.12], [0.91], [—], [0.96], [—], [0.94],
-      [], [16384], [459.3], [458.5–483.4], [87%], [1.00], [0.88], [—], [0.94], [—], [0.92],
-      [], [32768], [1044.7], [877.3–1389.8], [77%], [1.09], [0.74], [—], [0.86], [—], [0.87],
-      [Qwen2.5-1.5B], [1024], [139.8], [69.9–274.2], [9%], [2.29], [1.59], [1.63], [1.41], [1.59], [1.62],
-      [], [4096], [118.3], [111.5–119.5], [42%], [1.16], [0.88], [0.89], [0.86], [0.85], [0.87],
-      [], [16384], [287.5], [286.5–322.7], [70%], [1.05], [0.92], [0.93], [0.88], [0.89], [0.88],
-      [], [32768], [483.3], [482.1–500.9], [83%], [0.97], [0.91], [0.92], [0.87], [0.88], [0.87],
-      [Llama-3-8B], [1024], [100.6], [98.3–334.0], [50%], [1.01], [0.92], [0.92], [0.92], [0.89], [0.93],
-      [], [4096], [261.8], [260.5–266.3], [77%], [0.99], [1.07], [1.09], [1.08], [1.09], [1.08],
-      [], [16384], [800.3], [793.0–975.2], [100%], [0.93], [1.23], [1.24], [1.22], [1.23], [1.22],
-      [], [32768], [1595.0], [1553.4–1670.9], [101%], [0.97], [1.25], [1.26], [1.29], [1.31], [1.24],
+      [Llama-3.2-1B], [1024], [81.7], [73.7–143.8], [31%], [1.20], [0.95], [—], [0.92], [—], [0.97],
+      [], [4096], [172.7], [171.4–176.9], [58%], [1.08], [0.92], [—], [0.97], [—], [0.94],
+      [], [16384], [472.8], [449.6–514.8], [85%], [1.05], [0.93], [—], [0.99], [—], [0.97],
+      [], [32768], [823.3], [818.7–851.5], [97%], [0.96], [0.88], [—], [0.92], [—], [0.91],
+      [Qwen2.5-1.5B], [1024], [63.0], [61.6–64.0], [20%], [1.24], [0.85], [0.85], [0.83], [0.85], [0.85],
+      [], [4096], [111.3], [110.3–112.6], [45%], [1.11], [0.90], [0.90], [0.87], [0.88], [0.87],
+      [], [16384], [281.0], [278.8–282.6], [71%], [1.01], [0.93], [0.93], [0.89], [0.90], [0.89],
+      [], [32768], [476.9], [475.6–609.7], [84%], [0.96], [0.91], [0.92], [0.87], [0.85], [0.88],
+      [Llama-3-8B], [1024], [91.6], [89.1–95.7], [55%], [0.95], [0.96], [0.96], [0.96], [0.94], [0.95],
+      [], [4096], [257.7], [254.9–301.5], [78%], [0.97], [1.11], [1.13], [1.13], [1.13], [1.11],
+      [], [16384], [808.0], [801.8–856.5], [99%], [0.92], [1.25], [1.27], [1.24], [1.25], [1.25],
+      [], [32768], [1674.5], [1594.7–1701.5], [96%], [0.96], [1.30], [1.31], [1.36], [1.38], [1.28],
     )
   },
   caption: [The data of @fig:q3-speedup. "fp16" is our version 6 (median of 5 rounds); "rounds" the smallest and
@@ -493,22 +496,42 @@ Chapters 0–4. We quote the range of round medians where it matters and compare
 
 Read @tbl:q3-speed in three passes.
 
-*First, the noise.* At $L = 1024$, the Qwen fp16 baseline's five round medians range from 69.9 µs to 274.2 µs; the
-median, 139.8 µs, is the middle of a bimodal mess. The quantized formats' rounds were similarly erratic (for
-example `int8_g32`: 281.0, 87.6, 251.5, 85.8, 88.0 µs). Comparing *quiet* rounds instead, the fp16 kernel takes
-about 70 µs and the quantized kernels 84–88 µs: quantization is *slower* there too. The "1.4–1.6×" of the figure is
-an artifact of battery noise, not a result. (At $L = 1024$ the step is so short that the reading is dominated by
-fixed costs anyway: the fp16 kernel moves bytes at 9% of the roof.) The Llama-3.2-1B row at $L = 32768$ is also
-noisy (fp16 rounds 877–1390 µs); treat its speed-ups as "around 0.75–0.9".
+*First, the noise.* On AC power most medians are steady, but not all. For five of the twelve fp16 rows the five
+round medians lie within 5% of each other, and for three more (Llama-3-8B at $L = 1024$, 16384 and 32768) within
+8%. Four rows contain one or two clearly slow rounds: Llama-3.2-1B at $L = 1024$ (73.7–143.8 µs) and at 16384
+(449.6–514.8 µs), Llama-3-8B at 4096 (254.9–301.5 µs), and Qwen2.5-1.5B at 32768 (475.6–609.7 µs). A median of
+five ignores one or two outliers, which is why we report it. The first, battery-powered run (@sec:ch5-motivation) had been far worse in one place, and the
+lesson is worth keeping. There, the Qwen fp16 baseline at $L = 1024$ had round medians from 69.9 to 274.2 µs, its
+median fell on a slow round, and every quantized format appeared 1.4–1.6 times *faster*. Comparing only the quiet
+rounds, the first edition of this section called that speed-up an artifact and predicted that quantization was
+slower there too. The AC run confirms it: fp16 63.0 µs, the quantized formats 73.7–75.7 µs, speed-ups 0.83–0.85.
+This row is the one whose time moved most between the two runs (battery median divided by AC median: 2.22). (At
+$L = 1024$ the step is so short that the reading is dominated by fixed costs anyway: the fp16 kernel moves bytes at
+20% of the roof.)
 
-*Second, the pattern.* Leaving the noisy points aside, the quantized formats are 4–16% *slower* than fp16 on
-Llama-3.2-1B and Qwen2.5-1.5B at every length, and 7–11% slower on Llama-3-8B at $L = 1024$. Only Llama-3-8B at
-$L >= 4096$ gains: 1.07–1.09× at 4096 and 1.22–1.31× at 16384 and 32768.
+*Second, the pattern.* The quantized formats are 1–12% *slower* than fp16 on Llama-3.2-1B (speed-ups 0.88–0.99)
+and 7–17% slower on Qwen2.5-1.5B (0.83–0.93), at every length, and 4–6% slower on Llama-3-8B at $L = 1024$. Only
+Llama-3-8B at $L >= 4096$ gains: 1.11–1.13× at 4096, 1.24–1.27× at 16384 and 1.28–1.38× at 32768.
+
+*How sure is the sign?* @tbl:q3-speed is one run. `bench/ab_sessions.py` measured the two decisive comparisons
+again as *interleaved A/B ratios*: in each round the quantized kernel and the fp16 kernel are timed back to back
+(order alternating between rounds), 15 rounds of 8 calls each, in 5 separate sessions about an hour apart on
+2026-12-01 (`results/ab_summary.json`). Each session's number is the median over its rounds of
+$"time(quantized)" \/ "time(fp16)"$, so *below 1 means quantization is faster*. These are kernel-only
+measurements at $L = 32768$, $B = 1$, with batched timing — not the same measurement as @tbl:q3-speed. On
+Llama-3-8B the median of the 5 session medians is 0.802 for int8 g32 (sessions 0.767–0.810) and 0.805 for k8v4
+(0.764–0.816): quantization was faster in every session, by about $1 \/ 0.80 approx 1.25$ times. On Qwen2.5-1.5B
+it is 1.072 for int8 (1.051–1.086) and 1.129 for k8v4 (1.114–1.141): slower in every session. The signs of
+@tbl:q3-speed hold. The size of the Llama-3-8B gain is a little smaller than the table's 1.30 (int8 g32) and 1.28
+(k8v4) at $L = 32768$ and matches its 1.25 at 16384; the table's fp16 median at 32768 sits at 96% of the roof
+with rounds from 1594.7 to 1701.5 µs, so we take about 1.25 as the better estimate.
 
 *Third, the clue.* Look along a row instead of down a column. On Llama-3-8B at $L = 32768$, the five formats read
-between 35.7 MB (`int4_g128`) and 75.5 MB (`int8_g32`) — a factor of 2.1 — yet their times lie between 1220.0 and
-1281.2 µs, within 5% of each other. If bytes set the time, int4 would be about twice as fast as int8. It is not.
-*Halving the bytes did not change the time.* Whatever limits the quantized kernel, it is not memory bandwidth.
+between 35.7 MB (`int4_g128`) and 75.5 MB (`int8_g32`) — a factor of 2.1 — yet their times lie between 1212.9 and
+1303.9 µs, within 8% of each other. If bytes set the time, int4 would be about twice as fast as int8. It is 6%
+faster (1212.9 against 1291.9 µs), and `k8v4`, which reads fewer bytes than int8 (58.7 MB), is the slowest of all.
+At $L = 16384$ the five formats lie within 3% of each other (634.3–649.0 µs). *Halving the bytes barely changed
+the time.* Whatever limits the quantized kernel, it is not memory bandwidth.
 
 #key-idea[
   When a kernel's time does not change as you change the number of bytes it reads, the kernel is not limited by
@@ -516,7 +539,7 @@ between 35.7 MB (`int4_g128`) and 75.5 MB (`int8_g32`) — a factor of 2.1 — y
   whether the time follows is a cheap, decisive experiment.
 ]
 
-== Diagnosis: compression only helps a kernel at the roof (bug \#21) <sec:q3-diagnosis>
+== Diagnosis: fewer bytes help only above the work floor (bug \#21) <sec:q3-diagnosis>
 
 *First hypothesis: too many load instructions.* An int8 lane at $D = 128$ needs $E = D \/ 32 = 4$ codes per row,
 an int4 lane only 2 bytes. The first version of the kernel loaded them one byte at a time. Maybe the GPU's cost is
@@ -542,38 +565,44 @@ $D = 64$.
     (auto, auto, auto, auto, auto, auto, auto),
     align: (left, right, right, right, right, right, right),
     table.header([Shape], [$D$], [GQA group], [$L$], [fp16 roof (ns)], [fp16 measured (ns)], [quantized (ns)]),
-    [Llama-3.2-1B], [64], [4], [16384], [3.06], [3.50], [3.73–3.97],
-    [], [], [], [32768], [3.06], [3.99], [4.60–5.42],
-    [Qwen2.5-1.5B], [128], [6], [16384], [6.12], [8.77], [9.46–9.94],
-    [], [], [], [32768], [6.12], [7.37], [7.98–8.46],
-    [Llama-3-8B], [128], [4], [16384], [6.12], [6.11], [4.92–5.02],
-    [], [], [], [32768], [6.12], [6.08], [4.65–4.89],
+    [Llama-3.2-1B], [64], [4], [16384], [3.06], [3.61], [3.64–3.87],
+    [], [], [], [32768], [3.06], [3.14], [3.42–3.58],
+    [Qwen2.5-1.5B], [128], [6], [16384], [6.12], [8.58], [9.26–9.61],
+    [], [], [], [32768], [6.12], [7.28], [7.94–8.53],
+    [Llama-3-8B], [128], [4], [16384], [6.12], [6.16], [4.84–4.95],
+    [], [], [], [32768], [6.12], [6.39], [4.63–4.97],
   ),
   caption: [Time per row ($t \/ (H_"kv" L)$) at the two longest lengths. "fp16 roof" is $4D \/ beta$: the time the
   fp16 bytes of one row need at 83.6 GB/s. "Measured" divides the median times of @tbl:q3-speed by the number of
   rows; "quantized" is the range over all quantized formats of that shape. Arithmetic on
-  `results/decode_quant.json`; the Llama-3.2-1B row at 32768 is noisy.],
+  `results/decode_quant.json`.],
 ) <tbl:q3-per-row>
 
 @tbl:q3-per-row puts the three shapes side by side.
 
-- *Llama-3-8B.* The fp16 kernel runs *at* the roof: 6.11 and 6.08 ns per row against a roof of 6.12 (the "100%"
-  and "101%" of @tbl:q3-speed: above 100% because the roof is the *median* of Chapter 0's bandwidth runs, whose range
-  reached 87.6 GB/s). Its time is set by bytes. The quantized kernels need only 4.65–5.02 ns per row, *independent
-  of format* — that is $n w$, the work floor of @eq:q3-model. Because the floor lies below the fp16 time,
-  compression helps, and by exactly the ratio of the two: $6.08 \/ 4.89 approx 1.24$ to $6.08 \/ 4.65 approx 1.31$
-  at $L = 32768$, which is the measured range.
+- *Llama-3-8B.* The fp16 kernel runs *at* the roof: 6.16 and 6.39 ns per row against a roof of 6.12 (the "99%"
+  and "96%" of @tbl:q3-speed). Its time is set by bytes. The quantized kernels need only 4.63–4.97 ns per row,
+  *nearly independent of format* — that is $n w$, the work floor of @eq:q3-model. Because the floor lies below the
+  fp16 time, compression helps, and by the ratio of the two: at $L = 16384$, where the fp16 kernel is closest to
+  the roof, $6.16 \/ 4.95 approx 1.24$ to $6.16 \/ 4.84 approx 1.27$, which is the measured range. At $L = 4096$
+  (not in the table) the fp16 kernel is *not* at the roof: 7.86 ns per row, the "78%" of @tbl:q3-speed. The
+  quantized kernels take 6.95–7.10 ns there, more than at long $L$ (presumably the fixed per-call costs discussed
+  below), but still less than fp16, and they are faster, 1.11–1.13×.
 - *Llama-3.2-1B.* With $D = 64$, a row has *half* the bytes, so the fp16 roof is only 3.06 ns. But the per-row work
   does not halve: every row still needs a dot product, a `simd_sum`, an exponential and an accumulator update for
-  each of the 4 query heads in the GQA group. The fp16 kernel already runs at 3.50 ns (87% of the roof): the work
-  floor is right behind the byte time. Dequantization adds a little work per row (@lst:q3-loop below), the
-  floor rises to 3.73–3.97 ns, *above* the fp16 time — and the quantized kernel is slower.
+  each of the 4 query heads in the GQA group. At $L = 32768$ the fp16 kernel runs at 3.14 ns, 97% of the roof — at
+  the roof, like Llama-3-8B. Yet dequantization adds a little work per row (@lst:q3-loop below), and the floor of
+  the quantized kernel, 3.42–3.58 ns, lies *above* the fp16 time: the quantized kernel is slower. Together with Llama-3-8B at
+  $L = 4096$, this shape shows that being at the roof is neither necessary nor sufficient: what decides is whether
+  the quantized kernel's work floor lies below the fp16 time. Being at the roof only makes that likely. (At
+  $L = 16384$, where fp16 is at 85% of the roof, 3.61 against 3.64–3.87 ns: again the floor lies above the fp16
+  time.)
 - *Qwen2.5-1.5B.* Here the GQA group has 6 query heads. Chapter 3 found a register-pressure cliff when one
   threadgroup serves too many query heads (Section 3.12.2, bug \#12: fast up to 5 heads, about 3× slower from 6),
   so the kernels cap a head chunk at 4 heads (`MAX_HEADS_PER_THREADGROUP`) and split the 6 heads into 2 chunks of 3, and each chunk's SIMD-groups load —
   and now dequantize — every row separately. Per row that is 6 head updates and 2 dequantizations, against 4 and 1
-  for the Llama shapes. Even the fp16 kernel is not at the roof (8.77 ns at $L = 16384$, 70%; 7.37 ns at 32768,
-  83%): the work already shows. Adding dequantization pushes it further up.
+  for the Llama shapes. Even the fp16 kernel is not at the roof (8.58 ns at $L = 16384$, 71%; 7.28 ns at 32768,
+  84%): the work already shows. Adding dequantization pushes it further up.
 
 #block(breakable: false)[#code-listing("src/metal_attention/kernels/decode_quant.metal", lines: "104–117")[
 #numbered(104)[#show raw.where(block: true): set text(size: 7pt)
@@ -602,7 +631,7 @@ rescale factor (`rescale`, an exponential), a second exponential for the new wei
 updates. That
 per-head part is the *per-row work* of @eq:q3-model. Its cost does not depend on how the row was stored; together with
 the small, format-dependent dequantization cost of lines 105–106, it explains why the quantized formats lie within
-about 6% of each other once bytes stop mattering, with no ordering by bytes.
+about 8% of each other once bytes stop mattering, with no consistent ordering by bytes.
 
 *What is measured and what is inferred.* Measured: the times, the bytes, and therefore the per-row times of
 @tbl:q3-per-row; the fact that int8 and int4 take nearly the same time; the fp16 kernels' distance from the roof.
@@ -618,16 +647,17 @@ most at short $L$.
 bytes for the same FLOPs, plus a few FLOPs of decoding. It moves the kernel to the right on the roofline, out of the
 bandwidth-limited region. Where does it land? Not under the GPU's peak compute roof: a rough FLOP count for
 Llama-3-8B at $L = 32768$ — $2 dot 2D$ FLOPs per (query head, key), i.e.
-$4 dot 32 dot 32768 dot 128 approx 5.4 times 10^8$ FLOPs in 1220 µs — gives about 0.44 TFLOP/s. The ceiling the
+$4 dot 32 dot 32768 dot 128 approx 5.4 times 10^8$ FLOPs in 1212.9 µs — gives about 0.44 TFLOP/s. The ceiling the
 kernel hits is a much lower one, set by the *kind* of instructions it executes: cross-lane reductions,
 exponentials and scalar multiply-adds, one row at a time, not the matrix hardware. A roofline is only useful with
 the roof that applies to *your* instruction mix.
 
 #key-idea[
-  Compressing data speeds up only a kernel whose time is set by bytes. Before compressing, find out where the
-  kernel sits: if it already runs at the bandwidth roof (Llama-3-8B, fp16, long $L$), fewer bytes buy time until
-  the next limit — here about 1.3×. If its work is already close behind the byte time (Llama-3.2-1B, Qwen), the
-  decoding work you add makes it *slower*.
+  Compressing data speeds up a kernel only down to its next limit. Before compressing, find out what the
+  fp16 time is made of and where the compressed kernel's work floor lies: if the floor lies below the fp16 time
+  (Llama-3-8B from $L = 4096$, at 78–99% of the roof), fewer bytes buy time down to that floor — here about
+  1.1–1.4×. If the work plus the decoding you add exceeds the fp16 time (Llama-3.2-1B, even at 97% of the roof;
+  Qwen), compression makes the kernel *slower*. Being at the roof makes a gain likely; it does not guarantee one.
 ]
 
 *What would make compression pay everywhere?* Lower the work floor. The per-row work is dominated by one
@@ -756,15 +786,17 @@ book's standard form.)
 
 #bug(
   [Bug \#21: compression is not speed],
-  [The quantized cache reads 1.8 to 3.8 times fewer bytes than fp16, but the kernel was *slower* (0.84–0.96×; 0.74× at the noisiest
-  point) on Llama-3.2-1B and Qwen2.5-1.5B at every length we could measure cleanly, and faster (1.07–1.31×) only on
-  Llama-3-8B at $L >= 4096$ (@tbl:q3-speed).],
+  [The quantized cache reads 1.8 to 3.8 times fewer bytes than fp16, but the kernel was *slower* (0.83–0.99×) on
+  Llama-3.2-1B and Qwen2.5-1.5B at every length, and faster (1.11–1.38×) only on Llama-3-8B at $L >= 4096$
+  (@tbl:q3-speed). Interleaved A/B sessions at $L = 32768$ confirm both signs in every session.],
   [Hypothesis 1, too many byte-sized load instructions, was tested by switching to one vector load per lane; the
   effect was small. The decisive observation was that int8 and int4 take the same time although int4 reads half
   as many bytes: the quantized kernel is not bandwidth-bound. Per row (@tbl:q3-per-row), it runs at a work floor
-  set by the per-head `simd_sum`, exponentials and updates. Only the shape whose fp16 kernel already runs *at* the
-  roof (Llama-3-8B) has a floor below its fp16 time; for the others, fp16 is already close to its work floor, and
-  dequantization adds to that work (@sec:q3-diagnosis).],
+  set by the per-head `simd_sum`, exponentials and updates. Only on Llama-3-8B, from $L = 4096$, does that floor lie
+  below the fp16 time (with the fp16 kernel at 78% of the roof at 4096 and 96–99% beyond). Llama-3.2-1B at
+  $L = 32768$ is at the roof too, but with $D = 64$ its byte time is so short that the dequantizing kernel's floor
+  lies above it; Qwen's fp16 kernel is not at the roof at all,
+  its 6-head group already makes the work show, and dequantization adds to that work (@sec:q3-diagnosis).],
   [None in this milestone beyond the vector loads. The planned fix is to lower the per-row work — several rows per
   SIMD-group iteration, so that one reduction serves several keys — after which the byte savings could show.],
   [Compressing data speeds up only kernels that are bandwidth-bound, and only down to the next limit. Before
@@ -775,16 +807,20 @@ book's standard form.)
 #bug(
   [Bug \#22: the end-to-end model got slower, not faster],
   [Running the whole Qwen2.5-1.5B model with a quantized cache produced fewer tokens per second than with fp16. In
-  the run recorded in `results/e2e.json` (Chapter 7, battery), at $L = 16384$: fp16 46.0 tokens/s, int8 41.0,
-  k8v4 40.1. (`PROGRESS.md` quotes slightly different numbers from an earlier run; we quote the committed file.)],
+  the run recorded in `results/e2e.json` (Chapter 7; AC re-run of 2026-12-01), at $L = 16384$: fp16 45.2
+  tokens/s, int8 41.1, k8v4 39.8. (The first, battery-powered run gave 46.0, 41.0 and 40.1; over all 20 rows
+  of that file, `bench/compare_battery.py` finds a median battery/AC speed ratio of 0.998, range 0.96–1.17, 90%
+  within ±10%, and Chapter 7 tells that history. `PROGRESS.md` quotes slightly different numbers again; we quote
+  the current file.)],
   [Two costs add up. The first is bug \#21: at this shape the attention kernel itself is slower with quantization.
   The second is *quantize-on-append*: every generated token's new keys and values must be quantized before they
   are stored, in every one of the 28 layers. Our `append` (@lst:q2-contig, lines 42–52) does this with ordinary MLX array
   operations — `quantize` (#_sec("The quantized cache")) is a chain of conversions, reductions, divisions, rounding
   and clipping — and each operation on such a tiny tensor (one token: $2 dot 128$ numbers per layer) costs far more
-  in launch overhead than in arithmetic. Per token, the int8 step took $24.39 - 21.74 = 2.66$ ms longer than fp16
-  (`median_step_s`). The kernel slowdown of @tbl:q3-speed at this shape, $313.1 - 287.5 = 25.6$ µs per layer,
-  accounts for about $28 dot 25.6 approx 0.72$ ms of it if it carries over to the model. We did not time
+  in launch overhead than in arithmetic. Per token, the int8 step took $24.33 - 22.14 = 2.19$ ms longer than fp16
+  (`median_step_s`). The kernel slowdown of @tbl:q3-speed at this shape, $303.6 - 281.0 approx 22.5$ µs per layer
+  (from the unrounded medians), accounts for about $28 dot 22.5 approx 0.63$ ms of it if it carries over to the
+  model. We did not time
   quantize-on-append separately, so attributing the rest to it is an inference, not a measurement.],
   [Not done in this milestone. A fused quantize-on-append kernel — one launch that reads the new token's K and V,
   computes each group's min and max, and writes codes, scales and zeros — would replace the chain of small operations
@@ -812,9 +848,12 @@ book's standard form.)
   product and exponentiated by the softmax ($p'_ell \/ p_ell in [e^(-2 Delta), e^(2 Delta)]$), while value errors are
   averaged ($|o'_d - o_d| <= s_v \/ 2$).
 - *The format to use:* 8-bit keys, 4-bit values, groups of 32 — perplexity +0.77% at 224 of 512 bytes (44%).
-- *Speed* (on battery, 5 interleaved rounds): the quantized kernel beats fp16 only on Llama-3-8B at long $L$
-  (1.22–1.31× at 16K and 32K), where the fp16 kernel runs at the roof. Elsewhere it is 4–16% slower (up to 26% at the noisiest point). int8 and int4
-  take the same time, so the quantized kernel is limited by per-row work, not bytes.
+- *Speed* (AC, 5 interleaved rounds): the quantized kernel beats fp16 only on Llama-3-8B at $L >= 4096$
+  (1.11–1.13× at 4K, 1.24–1.38× at 16K and 32K; about 1.25× in 5 interleaved A/B sessions at 32K, faster in every
+  session), where the work floor lies below the fp16 time — whether the fp16 kernel is at the roof (96–99% at 16K
+  and 32K) or not (78% at 4K). Elsewhere it is 1–17% slower (Qwen: slower in every
+  A/B session). int8 and int4 take nearly the same time, so the quantized kernel is limited by per-row work, not
+  bytes.
 - *Memory:* the unconditional win. k8v4 fits 2.29 times as many tokens in the same budget; the e2e run's
   allocations match the formula exactly.
 - *Method.* Measure on real data; isolate one variable at a time; know where your kernel sits on the roofline
@@ -890,9 +929,9 @@ against the repository. Do not run benchmarks while anything else uses the GPU. 
   *Predict the speed-up from the roofline position.* Use @eq:q3-model with $beta = 83.6$ GB/s. (a) For Llama-3-8B
   at $L = 32768$, compute the time each quantized format would take if it were purely bandwidth-bound (bytes from
   @tbl:q3-speed's data: `int8_g32` 75497472 B, `int4_g128` 35651584 B, `k8v4_g32` 58720256 B), and the resulting
-  speed-ups over the measured fp16 time, 1595.0 µs. Compare with the measured speed-ups. (b) From the measured
-  `int4_g128` time, 1220.0 µs, estimate the per-row work floor $w$. (c) For Llama-3.2-1B at $L = 16384$, the fp16
-  kernel takes 3.50 ns per row and the quantized ones 3.73–3.97. What does @eq:q3-model predict for the best
+  speed-ups over the measured fp16 time, 1674.5 µs. Compare with the measured speed-ups. (b) From the measured
+  `int4_g128` time, 1212.9 µs, estimate the per-row work floor $w$. (c) For Llama-3.2-1B at $L = 32768$, the fp16
+  kernel takes 3.14 ns per row and the quantized ones 3.42–3.58. What does @eq:q3-model predict for the best
   achievable speed-up of *any* format on this shape with this kernel? (d) Suppose a new kernel halves the per-row
   work of every shape. Which shapes and lengths would you now expect to gain from compression, and by roughly how
   much at $L = 32768$?
@@ -933,7 +972,7 @@ against the repository. Do not run benchmarks while anything else uses the GPU. 
   `quantize(x, 8, 32)` issues (read `quant.py` lines 39–53 at commit `8b8b894`), and how many operations one
   `QuantKVCache.append` of one token issues in total (@lst:q2-contig, lines 42–52). Say how you count reshapes and
   `astype`. (b) Per generated token, Qwen2.5-1.5B calls `append` in each of its 28 layers. Using the e2e numbers
-  of bug \#22 (int8 step 2.66 ms slower than fp16, of which about 0.72 ms may be attributed to the kernel), estimate
+  of bug \#22 (int8 step 2.19 ms slower than fp16, of which about 0.63 ms may be attributed to the kernel), estimate
   the cost per append and per operation, and state what assumptions the estimate makes. (c) Sketch a Metal kernel
   that performs quantize-on-append for one token in one launch: grid, what each SIMD-group computes, and how it
   finds a group's min and max. How many bytes does it read and write per layer per token at int8, $D = 128$,
@@ -1131,28 +1170,28 @@ against the repository. Do not run benchmarks while anything else uses the GPU. 
 ]
 
 #solution[
-  (a) $b \/ beta$: `int8_g32` $75497472 \/ 83.6 "GB/s" approx 903$ µs, speed-up $1595.0 \/ 903 approx 1.77$;
-  `int4_g128` $approx 426$ µs, $approx 3.74$; `k8v4_g32` $approx 702$ µs, $approx 2.27$. Measured: 1.25, 1.31, 1.24.
+  (a) $b \/ beta$: `int8_g32` $75497472 \/ 83.6 "GB/s" approx 903$ µs, speed-up $1674.5 \/ 903 approx 1.85$;
+  `int4_g128` $approx 426$ µs, $approx 3.93$; `k8v4_g32` $approx 702$ µs, $approx 2.38$. Measured: 1.30, 1.38, 1.28.
   The quantized kernels do not come close to their byte time.
 
-  (b) $n = H_"kv" L = 8 dot 32768 = 262144$ rows; $w approx 1220.0 "µs" \/ 262144 approx 4.65$ ns per row
+  (b) $n = H_"kv" L = 8 dot 32768 = 262144$ rows; $w approx 1212.9 "µs" \/ 262144 approx 4.63$ ns per row
   (an upper bound on the floor, since the kernel is at it or above it).
 
   (c) Every quantized format's byte time on this shape ($80 \/ 83.6 approx 0.96$ to $144 \/ 83.6 approx 1.72$ ns
-  per row) is far below its measured 3.73–3.97 ns, so the model says those times *are* the work floor:
-  $w approx 3.73$ ns for the fastest format. The best speed-up this kernel can give is therefore about
-  $3.50 \/ 3.73 approx 0.94$: *no* format can be faster than fp16 on this shape with this kernel. Indeed the
-  measured best is 0.94.
+  per row) is far below its measured 3.42–3.58 ns, so the model says those times *are* the work floor:
+  $w approx 3.42$ ns for the fastest format. The best speed-up this kernel can give is therefore about
+  $3.14 \/ 3.42 approx 0.92$: *no* format can be faster than fp16 on this shape with this kernel, although the
+  fp16 kernel is at the roof. Indeed the measured best is 0.92.
 
   (d) Per row, each format now takes about $max(b_"row" \/ beta, w \/ 2)$, where $b_"row"$ is its K + V bytes
   per row (@tbl:q3-memory), and the fp16 kernel takes at least its byte time $4D \/ beta$ (its own work floor
   halves too, so it reaches the roof everywhere). At $L = 32768$:
   - Llama-3-8B: halved floor $approx 2.3$–$2.5$ ns. int8 g32: bytes $288 \/ 83.6 approx 3.44$ ns dominate, speed-up
     $approx 6.12 \/ 3.44 approx 1.8$. int4: bytes 1.6–1.9 ns, floor dominates, speed-up $approx 6.12 \/ 2.4 approx 2.5$.
-  - Qwen2.5-1.5B: halved floor $approx 4.0$–$4.2$ ns, above every format's byte time (at most 3.44 ns), so all
+  - Qwen2.5-1.5B: halved floor $approx 4.0$–$4.3$ ns, above every format's byte time (at most 3.44 ns), so all
     formats gain about $6.12 \/ 4.1 approx 1.5$.
-  - Llama-3.2-1B (taking the cleaner 16K floor, 3.73–3.97 ns, halved to about 1.9–2.0 ns): int8 g32 bytes
-    $144 \/ 83.6 approx 1.72$ ns, so the floor dominates and the speed-up is about $3.06 \/ 1.95 approx 1.6$.
+  - Llama-3.2-1B (floor 3.42–3.58 ns, halved to about 1.7–1.8 ns): int8 g32 bytes $144 \/ 83.6 approx 1.72$ ns,
+    about equal to the floor, so the speed-up is about $3.06 \/ 1.75 approx 1.7$.
   So every shape would gain, the 128-dimensional ones most from int4. These are predictions of a two-term model,
   to be checked by measurement.
 ]
@@ -1249,10 +1288,10 @@ against the repository. Do not run benchmarks while anything else uses the GPU. 
   per pool: about $2 dot (20 + 3) = 46$ operations per layer per token. (Counting only operations that launch GPU
   work, reshapes and views drop out and the number is smaller; the order of magnitude is "dozens".)
 
-  (b) Remaining per-token excess $2.66 - 0.72 approx 1.9$ ms over 28 layers: $approx 70$ µs per append, or about
-  1.5 µs per operation. Assumptions: the kernel slowdown measured in isolation (one layer, hot GPU, batched calls)
-  carries over to the model; nothing else in the step changed; both e2e runs had comparable battery-noise
-  conditions. The estimate is a plausibility check, not a measurement.
+  (b) Remaining per-token excess $2.19 - 0.63 approx 1.6$ ms over 28 layers: $approx 56$ µs per append, or about
+  1.2 µs per operation. Assumptions: the kernel slowdown measured in isolation (one layer, hot GPU, batched calls)
+  carries over to the model; nothing else in the step changed; the fp16 and int8 e2e runs were measured under the
+  same conditions (same file, AC power, quiet machine). The estimate is a plausibility check, not a measurement.
 
   (c) One SIMD-group per (KV head, tensor) row: 4 SIMD-groups for the K and V rows of Qwen's 2 KV heads, in one
   launch. The 32 lanes hold the row's 128 values, 4 per lane, so each group of 32 elements belongs to 8 consecutive

@@ -3,7 +3,8 @@
 // exercises, glossary, further reading, and the appendix with full solutions.
 // Every number below comes from results/decode_flash.json (batched rows unless stated; the summary block),
 // results/decode_experiments.json (group_cliff, splits_sweep, kernel_split), results/bandwidth.json
-// summary.peak_read_gbps (83.6 GB/s), or is arithmetic on those numbers shown in the text.
+// summary.peak_read_gbps (83.6 GB/s), results/ab_summary.json (the A/B aside in sec:fd3-sdpa: v6_vs_sdpa at
+// L = 32768, auto_vs_sdpa at L = 1024), or is arithmetic on those numbers shown in the text.
 // Listings: `git show a0b60be:<path>`, line ranges stated in each caption.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
@@ -633,7 +634,7 @@ effective bandwidth climbs as $L$ grows and the fixed part is amortized. We retu
 (19.3 GB/s), version 2 on Qwen at $L = 8192$ (32.4 GB/s), and on Llama-3-8B versions 0–2 all fall at the
 longest $L$ (below).
 
-*Version 6 matches or beats SDPA at the longest $L$ on all three shapes* and tracks it on the Llama shapes, while versions 1 and 2 flatten out, most
+*Version 6 is faster than SDPA at the longest $L$ on all three shapes* — by a few percent, narrowly on Qwen, and confirmed by repeated A/B sessions (@sec:fd3-sdpa) — and tracks it on the Llama shapes, while versions 1 and 2 flatten out, most
 dramatically for Qwen, the shape with the fewest threadgroups and the largest group.
 
 *An unexplained drop.* On Llama-3-8B, versions 0, 1 and 2 *fall* from $L = 16384$ to $L = 32768$ (v1: 64.0 → 35.1
@@ -690,10 +691,31 @@ the cache). We have not measured which of these costs the remaining 6%. SDPA lan
     `summary.ratio_auto_vs_sdpa_by_L` in `results/decode_flash.json`.],
 ) <tab:fd3-sdpa>
 
-@tab:fd3-sdpa is the honest scoreboard. At $L = 32768$ we match or beat SDPA on all three shapes (1.01–1.06). At
+@tab:fd3-sdpa is the honest scoreboard. At $L = 32768$ we are faster than SDPA on all three shapes (1.01–1.06), narrowly on Qwen. At
 intermediate lengths we are within 10% on the Llama shapes, and between 12% and 18% slower on Qwen at
 $L = 512$ to $8192$. Keep the noise floor of @sec:fd3-v6 in mind: differences of a few percent at one point are
 not meaningful; Qwen's deficit at every length below 32768 is.
+
+#aside("Checked again: interleaved A/B sessions")[
+  A single benchmark run can be off by the variation between sessions, so the two claims of this section were
+  re-measured later as *interleaved A/B ratios*: in each of 15 rounds our kernel and SDPA are timed back to back
+  (order alternating; 8 calls per evaluation; fp16, $B = 1$, batched timing), and the per-round ratio
+  $"time(ours)" \/ "time(SDPA)"$ — *below* 1 means we are faster, the inverse of the bandwidth ratio in
+  @tab:fd3-sdpa — is summarized by its median. This was repeated in 5 sessions about an hour apart on 2026-12-01, on AC
+  power and a quiet machine (`results/ab_summary.json`). It is not the same measurement as the table, only a check
+  of its headline points.
+
+  - *Version 6 at $L = 32768$:* median of the 5 session medians 0.94 on Llama-3.2-1B (sessions 0.93–0.96),
+    0.98 on Qwen2.5-1.5B (0.94–0.99) and 0.97 on Llama-3-8B (0.95–0.98); ours was faster in every session on
+    all three shapes. "Faster than SDPA at the longest $L$" holds: by about 6%, 2% and 3% of SDPA's time.
+  - *`auto` at $L = 1024$:* 1.10 on Qwen (sessions 1.09–1.12), slower in every session — Qwen's short-$L$ deficit
+    is real, though here about 10% more time rather than the table's. (The table's 0.85 at $L = 1024$ reads as a
+    15% bandwidth deficit in the paragraph above; as a time ratio it is $1 \/ 0.85 approx 1.18$, 18% more time.) On Llama-3-8B, 1.02 with
+    sessions from 0.91 to 1.04: faster in some sessions, slower in others, so the table's 0.96 is within noise.
+
+  Every such comparison in the book is in `results/ab_summary.json` (per-session files in `results/ab/`, figure
+  `results/plots/ab_ratios.svg`); the script is `bench/ab_sessions.py`. Chapter 7, section “How sure are the headline claims?”, explains the method and reads every comparison.
+]
 
 == Short contexts and the "auto" dispatch <sec:fd3-short>
 
@@ -878,7 +900,8 @@ but *wrong hypotheses* and *wrong measurements* — which is typical of performa
   all `HPT` heads and guards only the writes.
 - *Vector loads* (version 6) made no measurable difference; we report the null result with its noise floor.
 - *Results at $L = 32768$:* 97% and 103% of the measured 83.6 GB/s roof on the Llama shapes, 83% on Qwen;
-  1.01–1.06× MLX's SDPA on all three. At short $L$ everything is overhead-bound, and `auto` switches from
+  1.01–1.06× MLX's SDPA on all three, which interleaved A/B sessions confirm (ours faster in all 5 sessions on
+  every shape, by about 2–6% of SDPA's time). At short $L$ everything is overhead-bound, and `auto` switches from
   version 1 to version 6 above $L = 2048$.
 - *Method:* predict, measure, and treat every disagreement — a slower "optimization", a cliff, two numbers for one
   kernel — as the next thing to explain.

@@ -1124,7 +1124,7 @@ Four features of the design matter for reading the results:
   measures it on a real model. The values are the *same* standard-normal array in both datasets.
 
 Each group of 32 key channels ($d = 0..31$, $32..63$, ...) thus contains two outlier channels; a group of 128
-contains all eight. This benchmark measures no time, so the power state of the machine (see @sec:ch5-motivation) does not
+contains all eight. This benchmark measures no time, so the power state of the machine does not
 affect it.
 
 == The numbers <sec:q2-acc-numbers>

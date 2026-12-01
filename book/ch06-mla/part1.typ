@@ -148,9 +148,9 @@ conversation would not fit in the whole machine, let alone next to the model's w
 than a gigabyte.
 
 And the smaller cache is not only a matter of fitting. In our measurements (`results/decode_mla.json`, $H = 16$,
-$L = 32768$, fp16, one layer), ordinary multi-head attention with our Chapter 3 kernel takes 3638.4 µs per decode
-step, while the MLA kernel of @sec:mla3-mma takes 1420.7 µs. As we will see, GQA is faster still (610.3 µs), and our
-first MLA kernel was slower than MHA (4003.2 µs).
+$L = 32768$, fp16, one layer), ordinary multi-head attention with our Chapter 3 kernel takes 3593.0 µs per decode
+step, while the MLA kernel of @sec:mla3-mma takes 1413.7 µs. As we will see, GQA is faster still (605.7 µs), and our
+first MLA kernel was slower than MHA (4055.3 µs).
 
 There is a catch, and it is what this chapter is really about. A cache that holds "something from which the keys
 can be recomputed" is useless if decode has to recompute them: that would be millions of extra multiplications

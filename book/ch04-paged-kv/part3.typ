@@ -2,8 +2,9 @@
 // results (paging overhead, mixed-length batch), bugs & lessons, summary, exercises, glossary, further reading,
 // and the appendix with full solutions.
 // Every number below comes from results/decode_paged.json (overhead and mixed_batch rows), from
-// results/bandwidth.json summary.peak_read_gbps (83.6 GB/s, recall only), or is arithmetic on those numbers shown
-// in the text. Listings: `git show 1808ef2:<path>`, line ranges stated in each caption.
+// results/bandwidth.json summary.peak_read_gbps (83.6 GB/s, recall only), results/ab_summary.json
+// (paged_bs16_vs_contiguous at L = 32768, the A/B aside in sec:pk3-overhead), or is arithmetic on those numbers
+// shown in the text. Listings: `git show 1808ef2:<path>`, line ranges stated in each caption.
 #import "../template.typ": *
 #import "../template.typ": key-idea as _key-idea, pitfall as _pitfall, check as _check
 // Keep the unit "GB/s" on one line (a line may otherwise break after the slash).
@@ -597,6 +598,21 @@ with three rounds.
   `round_medians_s` for every row precisely so that a reader can check.
 ]
 
+#aside("Checked again: interleaved A/B sessions")[
+  A single three-round session leaves the size of a few-percent effect uncertain, so the overhead at the long end
+  was re-measured later
+  as an *interleaved A/B ratio*: in each of 15 rounds the paged kernel ($"BS" = 16$, reversed blocks) and the
+  contiguous version 6 with the same split count are timed back to back (order alternating; 8 calls per evaluation;
+  fp16, $B = 1$, batched timing), and the median of the per-round ratios $"time(paged)" \/ "time(contiguous)"$ is
+  taken. This was repeated in 5 sessions about an hour apart on 2026-12-01, on AC power and a quiet machine
+  (`results/ab_summary.json`). At $L = 32768$ the median of the 5 session medians is $+6.6%$ on Qwen2.5-1.5B
+  (sessions $+4.8%$ to $+7.6%$) and $+0.8%$ on Llama-3-8B (sessions $+0.1%$ to $+2.4%$), against $+7.1%$ and
+  $+1.9%$ for $"BS" = 16$ in the data of @tab:pk3-overhead. Paging was slower in every session on both shapes. So the
+  ordering holds — a few percent on Qwen, about one percent on Llama-3-8B — and even the smaller cost is a real
+  cost, not noise. Every such comparison in the book is in `results/ab_summary.json` (per-session files in
+  `results/ab/`, figure `results/plots/ab_ratios.svg`); the script is `bench/ab_sessions.py`. Chapter 7, section “How sure are the headline claims?”, explains the method and reads every comparison.
+]
+
 == What the indirection costs, in numbers <sec:pk3-cost>
 
 Let us put the largest consistent overhead into units we can reason about. Llama-3.2-1B at $L = 32768$:
@@ -711,7 +727,8 @@ running near the roof is worthless if most of the bytes are padding.
 Every earlier chapter told the story of real bugs from `PROGRESS.md`. This one cannot, and we will not invent
 any: the log records no bugs for Milestone 4. Its only entry for the milestone is the result — the paged kernel
 "bitwise identical to contiguous v6 when splits align", paging overhead "+1…+10%", and the mixed-batch speed-up.
-Bugs \#1–\#15 belong to Milestones 0–3, and \#16–\#18 to Milestone 6.
+(Later interleaved A/B sessions put the overhead at $L = 32768$ at $+6.6%$ on Qwen and $+0.8%$ on Llama-3-8B,
+@sec:pk3-overhead.) Bugs \#1–\#15 belong to Milestones 0–3, and \#16–\#18 to Milestone 6.
 
 That is not luck, and the reasons are worth more than a bug story. Here are the design decisions that left no
 room for bugs, and the general lessons behind them.
@@ -786,7 +803,8 @@ room for bugs, and the general lessons behind them.
 - *Cost.* With the same splits and a deliberately reversed block order, paging costs a median $+3.8%$ over 72
   points: $+1.2%$ to $+10.3%$ on the 67 points where it is slower, and between $-5.6%$ and $+3.2%$ at Qwen
   $L = 1024$, where the baseline's rounds were too noisy to resolve any difference. It is almost independent of
-  the block size from 8 to 256. The table adds essentially no
+  the block size from 8 to 256. Interleaved A/B sessions at $L = 32768$, $"BS" = 16$ confirm it is a real cost:
+  $+6.6%$ on Qwen and $+0.8%$ on Llama-3-8B (medians of 5 sessions), slower in every session. The table adds essentially no
   traffic; the cost is latency and instructions. Llama-3-8B at $L = 32768$ runs at 80.7–82.5 GB/s through the
   table.
 - *Benefit.* For 8 sequences of 256–8192 tokens, the paged cache allocates 3.18 times less memory than a padded

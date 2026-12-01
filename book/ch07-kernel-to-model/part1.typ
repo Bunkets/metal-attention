@@ -4,9 +4,12 @@
 // module -> helper -> mx.fast SDPA; the prompt cache and prefill chunking; KVCache's step-256 growth; the slice
 // it returns; why that slice would be copied for our kernels; the cap/length change; monkey-patching defined).
 //
-// Measured numbers: results/e2e.json only (rows: median_step_s, round_medians_s, tokens_per_s, kv_cache_bytes;
-// metadata.power_source / battery_percent / low_power_mode). Recalled, with source: results/bandwidth.json
-// summary.peak_read_gbps (83.6 GB/s, Chapter 0, measured on AC power). Model shapes: the model's config.json
+// Measured numbers: results/e2e.json only — the AC re-run of 2026-12-01 (rows: median_step_s, round_medians_s,
+// tokens_per_s, kv_cache_bytes; metadata.power_source / battery_percent / low_power_mode / load_avg_* /
+// user_idle_s). Provenance aside: results/battery-2026-11-26/e2e.json (the first, battery run) and
+// results/battery-2026-11-26/comparison.json (bench/compare_battery.py). Stock / no_attn table: 14.16 / 11.76,
+// 14.84 / 10.79, 16.95 / 10.87, 19.92 / 11.19 ms; attention share 16.9, 27.3, 35.9, 43.8%. Recalled, with source:
+// results/bandwidth.json summary.peak_read_gbps (83.6 GB/s, Chapter 0, measured on AC power). Model shapes: the model's config.json
 // (28 layers, hidden 1536, MLP 8960, vocab 151936, 12 query / 2 KV heads, head dim 128, 4-bit, group 64, tied
 // embeddings) and the tensor shapes/dtypes in its model.safetensors header. Every other number is arithmetic
 // shown in the text.
@@ -135,14 +138,21 @@ the question "how much of a step is attention?":
 
 The difference $T_"stock" - T_"no_attn"$ is then the time decode attention costs inside a real step.
 
-#aside("These measurements were made on battery power")[
-  Unlike Chapters 0–4, all results of this chapter (and of Chapters 5 and 6) were measured with the laptop on
-  battery: the charger was not delivering power, and the owner approved the runs as an exception. The file
-  `results/e2e.json` records it in its metadata (`power_source: "battery"`, 69% charge at the start,
-  `low_power_mode: false`). Battery runs on this fanless MacBook Air were noisier than AC runs, so we quote the
-  per-round values wherever they disagree, and we compare with the AC numbers of earlier chapters only with
-  care. Each value below is the median of two interleaved rounds; each round's value is the median of its 64
-  decode steps.
+#aside("A first run on battery, and the re-run on AC")[
+  The benchmarks of this chapter (and of Chapters 5 and 6) were first run with the laptop on battery: the charger
+  was not delivering power, and the owner approved the runs as an exception. They were later re-run on AC power
+  on a quiet machine — the harness now refuses to start until nobody has touched the keyboard or mouse for
+  5 minutes and the 1-minute load average is at most 4.0 — and the re-run is the data this chapter cites. Its
+  metadata (`results/e2e.json`, written 2026-12-01 05:51 UTC) records `power_source: "AC"`, 80% charge,
+  `low_power_mode: false`, a 1-minute load average of 3.01 and 807 s without user input at the end of the run.
+  The battery files are kept in `results/battery-2026-11-26/`, and `bench/compare_battery.py` compares them row
+  by row (`comparison.json` there). For `e2e.json`'s 20 rows the median speed ratio (battery time ÷ AC time) is
+  0.998, the range 0.96–1.17, and 90% of the rows agree within ±10%. The two that do not are instructive: they
+  are `no_attn` at 8192 and 16384 tokens, and all four `no_attn` rows ran 8–17% slower on battery while every
+  other row stayed within 0.96–1.02. Because the attention share below is a *difference* involving `no_attn`, the
+  battery run understated it — 35.2% instead of 43.8% at 16384 tokens — and an explanation that an earlier draft
+  of this chapter built on it ("the byte share predicts the time share") did not survive the re-run. Each value
+  below is the median of two interleaved rounds; each round's value is the median of its 64 decode steps.
 ]
 
 #figure(
@@ -151,10 +161,10 @@ The difference $T_"stock" - T_"no_attn"$ is then the time decode attention costs
     align: (right, right, right, right, right, right),
     table.header([*$L$*], [*stock step*], [*no_attn step*], [*attention*], [*attention share*],
       [*stock tokens/s*]),
-    [512], [13.56 ms], [12.69 ms], [0.87 ms], [6.4%], [73.8],
-    [2048], [14.57 ms], [11.84 ms], [2.72 ms], [18.7%], [68.7],
-    [8192], [16.42 ms], [12.60 ms], [3.82 ms], [23.3%], [60.9],
-    [16384], [20.12 ms], [13.04 ms], [7.08 ms], [35.2%], [49.7],
+    [512], [14.16 ms], [11.76 ms], [2.40 ms], [16.9%], [70.6],
+    [2048], [14.84 ms], [10.79 ms], [4.04 ms], [27.3%], [67.4],
+    [8192], [16.95 ms], [10.87 ms], [6.09 ms], [35.9%], [59.0],
+    [16384], [19.92 ms], [11.19 ms], [8.73 ms], [43.8%], [50.2],
   ),
   caption: [One decode step of Qwen2.5-1.5B-Instruct-4bit with $L$ tokens already in the KV cache
   (`results/e2e.json`, rows `stock` and `no_attn`, field `median_step_s`; tokens/s is `tokens_per_s`
@@ -162,31 +172,33 @@ The difference $T_"stock" - T_"no_attn"$ is then the time decode attention costs
   $T_"stock"$.],
 ) <fig:k2m-share-table>
 
-Read the table column by column. The `no_attn` column barely moves: 11.84 to 13.04 ms at every context length,
-76.7 to 84.4 tokens/s. Whatever the model does besides attention, it does not care how long the conversation is.
-The attention column grows from 0.87 ms to 7.08 ms, and with it attention's share of a step, from 6.4% at 512
-tokens to 35.2% at 16384. Over the same range stock throughput falls from 73.8 to 49.7 tokens per second, and
+Read the table column by column. The `no_attn` column barely moves: 10.79 to 11.76 ms at every context length,
+85.0 to 92.6 tokens/s. Whatever the model does besides attention, it does not care how long the conversation is.
+The attention column grows from 2.40 ms to 8.73 ms, and with it attention's share of a step, from 16.9% at 512
+tokens to 43.8% at 16384. Over the same range stock throughput falls from 70.6 to 50.2 tokens per second, and
 *all* of that fall is attention.
 
-Two values deserve a warning. At $L = 2048$ the two `no_attn` rounds measured 10.96 and 12.72 ms, and at
-$L = 16384$ they measured 13.94 and 12.14 ms (`round_medians_s`). With those extremes the attention share at
-2048 lies anywhere between 12.7% and 24.7%, and at 16384 between 30.7% and 39.7%. The trend does not depend on
-that noise; the second digit does.
+Three values deserve a warning. At $L = 512$ the two `no_attn` rounds measured 12.57 and 10.96 ms and the two
+`stock` rounds 13.82 and 14.50 ms; at $L = 16384$ the `stock` rounds measured 18.81 and 21.03 ms
+(`round_medians_s`). Pairing the rounds in the most and least favourable ways, the attention share at 512 lies
+anywhere between 9.0% and 24.4%, and at 16384 between 40.4% and 46.9%. At 2048 and 8192 tokens the rounds agree
+to within 0.2 ms and the share to within 1.5 percentage points. The trend does not depend on that noise; the
+second digit, at the two ends, does.
 
 The table already contains this chapter's central lesson, in rough form. Suppose we had an infinitely fast
-attention kernel. At $L = 512$ the step would shrink from 13.56 to 12.69 ms: a speedup of
-$13.56 \/ 12.69 = 1.07$, *seven percent*, however brilliant the kernel. At $L = 16384$ the same miracle would buy
-$20.12 \/ 13.04 = 1.54$. Chapter 3 spent fifty pages making attention fast; whether that work shows up in the
+attention kernel. At $L = 512$ the step would shrink from 14.16 to 11.76 ms: a speedup of
+$14.16 \/ 11.76 = 1.20$, *twenty percent*, however brilliant the kernel. At $L = 16384$ the same miracle would buy
+$19.92 \/ 11.19 = 1.78$. Chapter 3 spent fifty pages making attention fast; whether that work shows up in the
 user's tokens per second depends almost entirely on how long the context is. Later in the chapter
 (#_sec("Amdahl")) we turn this observation into a law and apply it to our own kernels' numbers.
 
 #key-idea[
   A kernel's speedup reaches the user only in proportion to the share of the step that kernel occupies. For a
-  1.5B-parameter 4-bit model, decode attention is 6% of a step at 512 tokens of context and about a
-  third at 16384. Before optimizing a kernel, measure its share of the real workload.
+  1.5B-parameter 4-bit model, decode attention is about a sixth of a step at 512 tokens of context and over
+  two fifths at 16384. Before optimizing a kernel, measure its share of the real workload.
 ]
 
-The next two sections explain *why* the table looks like this — where the other 12 ms go
+The next two sections explain *why* the table looks like this — where the other 11 ms go
 (@sec:k2m-anatomy) — and how attention is actually invoked inside mlx-lm, which decides what our kernel must
 accept to be usable at all (@sec:k2m-mlxlm). After the mathematics of @sec:e2e3-amdahl, #_sec("Integrating") to
 #_sec("examples") plug our kernels in and prove that the model's output does not change; #_sec("Results") measures the result.
@@ -511,12 +523,11 @@ weights are the larger part of every step's memory traffic*; at 512 tokens they 
 == Predicting the step time, and checking the prediction <sec:k2m-predict>
 
 If the whole step is memory-bound, its time cannot be less than its bytes divided by the bandwidth. With
-Chapter 0’s measured read roof of 83.6 GB/s (measured on AC power; on battery we should expect the machine to be
-no faster, so this is an optimistic bound):
+Chapter 0’s measured read roof of 83.6 GB/s (measured on AC power, like this chapter's data):
 $ T_"weights" >= (868 thin 547 thin 584 "B") / (83.6 times 10^9 "B/s") = 10.39 "ms". $
-The `no_attn` medians, which read the weights and almost nothing else, are 11.84 to 13.04 ms. So everything that
-is not attention runs at an *effective bandwidth* of $868.5 "MB" \/ 13.04 "ms" = 66.6$ GB/s to
-$868.5 "MB" \/ 11.84 "ms" = 73.3$ GB/s: 80–88% of the roof. MLX's quantized matmuls, norms and the rest of the
+The `no_attn` medians, which read the weights and almost nothing else, are 10.79 to 11.76 ms. So everything that
+is not attention runs at an *effective bandwidth* of $868.5 "MB" \/ 11.76 "ms" = 73.8$ GB/s to
+$868.5 "MB" \/ 10.79 "ms" = 80.5$ GB/s: 88–96% of the roof. MLX's quantized matmuls, norms and the rest of the
 step are close to the hardware limit; there is little to gain there without reading fewer bytes.
 
 Now compare *time* share with *byte* share:
@@ -527,25 +538,29 @@ Now compare *time* share with *byte* share:
     align: (right, right, right, right, right),
     table.header([*$L$*], [*KV share of bytes*], [*time share (stock)*], [*attention per layer*],
       [*KV read per layer*]),
-    [512], [1.7%], [6.4%], [31 µs], [0.5 MiB],
-    [2048], [6.3%], [18.7% (12.7–24.7%)], [97 µs], [2 MiB],
-    [8192], [21.3%], [23.3%], [136 µs], [8 MiB],
-    [16384], [35.1%], [35.2% (30.7–39.7%)], [253 µs], [16 MiB],
+    [512], [1.7%], [16.9% (9.0–24.4%)], [86 µs], [0.5 MiB],
+    [2048], [6.3%], [27.3%], [144 µs], [2 MiB],
+    [8192], [21.3%], [35.9%], [217 µs], [8 MiB],
+    [16384], [35.1%], [43.8% (40.4–46.9%)], [312 µs], [16 MiB],
   ),
   caption: [Predicted (bytes, @fig:k2m-bytes) versus measured (time, @fig:k2m-share-table) share of decode
   attention, for mlx-lm's stock attention. "Attention per layer" is $(T_"stock" - T_"no_attn") \/ 28$. Ranges
-  in parentheses use the two individual `no_attn` rounds.],
+  in parentheses pair the individual `stock` and `no_attn` rounds in the most and least favourable ways; at 2048
+  and 8192 tokens that range is narrower than 1.5 percentage points and is omitted.],
 ) <fig:k2m-predict>
 
-At long context the byte count predicts the time almost perfectly: 21.3% versus 23.3% at $L = 8192$, 35.1%
-versus 35.2% at 16384. Attention is then simply a stream of bytes, and its share of the step is its share of the
-bytes. At short context the prediction fails: attention takes several times more time than its bytes would
-suggest. At $L = 512$ each layer's attention reads 0.5 MiB, which at 83.6 GB/s takes
-$524 thin 288 "B" \/ 83.6 "GB/s" = 6.3$ µs, but it costs about 31 µs. The extra time does not scale with $L$, which
-is the signature of a *fixed cost per call*: launching the work, the reductions and merges that happen once per
-call whatever the length, too few keys to keep the GPU busy. Chapter 3 found the same thing for our own kernels
-in isolation (Section 3.14.5) — at short $L$ decode attention is overhead-bound, not bandwidth-bound — and here
-it is paid 28 times per token, once per layer. #_sec("Results") returns to this when it compares our kernels with stock.
+The byte count underpredicts the time at every length: attention's share of the time is larger than its share of
+the bytes, by 15.3, 20.9, 14.6 and 8.7 percentage points. The gap narrows at long context — 35.1% of the bytes
+against 43.8% of the time at 16384 — but it does not close, so attention is *not* simply a stream of bytes read
+as efficiently as the weights. Two effects are visible in the last two columns. At short context, a *fixed cost
+per call* dominates. At $L = 512$ each layer's attention reads 0.5 MiB, which at 83.6 GB/s takes
+$524 thin 288 "B" \/ 83.6 "GB/s" = 6.3$ µs, but it costs about 86 µs: launching the work, the reductions and merges
+that happen once per call whatever the length, too few keys to keep the GPU busy. Chapter 3 found the same thing
+for our own kernels in isolation (Section 3.14.5) — at short $L$ decode attention is overhead-bound, not
+bandwidth-bound — and here it is paid 28 times per token, once per layer. At long context the bytes dominate, but
+they are read more slowly than the weights are: 16 MiB per layer in 312 µs at 16384 tokens is
+$16 thin 777 thin 216 "B" \/ 312 "µs" approx 54$ GB/s, against 78 GB/s for the rest of the step at the same
+length. #_sec("Results") returns to both effects when it compares our kernels with stock.
 
 #check[
   A hypothetical model has 32 layers, 8 KV heads and $D = 128$, with an fp16 cache. How many bytes of KV cache
@@ -770,7 +785,7 @@ then the kernel reads the copy. For the whole model that is $2 dot 28 thin 672 d
 the $28 thin 672 dot L$ the attention itself needs: *three times* the cache traffic. At $L = 16384$:
 $ 2 dot 28 thin 672 dot 16384 = 939 thin 524 thin 096 "B" approx 940 "MB of copying per step," $
 more than all the weights of the model (868.5 MB). At the 83.6 GB/s roof that is at least 11.2 ms per step —
-more than half of the entire measured stock step of 20.1 ms. At $L = 512$ the copy is 29.4 MB, about 0.35 ms per
+more than half of the entire measured stock step of 19.9 ms. At $L = 512$ the copy is 29.4 MB, about 0.35 ms per
 step. We never built this slow path, so these are estimates by arithmetic, not measurements; but the arithmetic is
 enough to rule it out.
 
