@@ -27,7 +27,7 @@ checked by 5-session interleaved A/B (results/ab_summary.json). Chapters 5–7 /
   METAL_ATTENTION_REQUIRE_GPU=1 makes that a failure; model tests skip offline) + book build on Ubuntu.
   README rewritten for strangers (honest first screen: learning/reference implementation, slower than stock end
   to end), CHANGELOG.md (0.1.0), .python-version 3.12. Reviewed by a "stranger" install test and a fact check
-  (33 issues, 30 fixed). GitHub URLs use the placeholder YOUR-GITHUB-USER until the owner names the account.
+  (33 issues, 30 fixed). GitHub URLs point at github.com/Bunkets/metal-attention (owner-provided, 2026-12-17).
 - 2026-12-01: **M5–M7 re-run on AC on a quiet machine; headline claims measured as interleaved A/B across sessions.**
   - Quiet-machine gate added to bench/harness.py: `require_ac_power()` now calls `wait_for_quiet()` (≥ 300 s without
     keyboard/mouse input and 1-min load ≤ 4.0; skip with METAL_ATTENTION_NO_QUIET_WAIT=1); every JSON's metadata now

@@ -90,4 +90,4 @@ deterministic and come from a battery-powered run); see the README and the book 
   measured the read roof at 90.4 vs 83.6 GB/s); small or short measurements moved by up to 2.6×. The end-to-end benchmark's peak memory
   reached 2.1 GiB at 16K tokens.
 
-[0.1.0]: https://github.com/YOUR-GITHUB-USER/metal-attention/releases/tag/v0.1.0
+[0.1.0]: https://github.com/Bunkets/metal-attention/releases/tag/v0.1.0

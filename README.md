@@ -1,6 +1,6 @@
 # metal-attention
 
-[![CI](https://github.com/YOUR-GITHUB-USER/metal-attention/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR-GITHUB-USER/metal-attention/actions/workflows/ci.yml)
+[![CI](https://github.com/Bunkets/metal-attention/actions/workflows/ci.yml/badge.svg)](https://github.com/Bunkets/metal-attention/actions/workflows/ci.yml)
 ![version 0.1.0](https://img.shields.io/badge/version-0.1.0-blue)
 ![platform: macOS on Apple Silicon](https://img.shields.io/badge/platform-macOS%20%7C%20Apple%20Silicon-lightgrey)
 [![code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-green)](LICENSE)
@@ -34,7 +34,7 @@ implementation**, not a drop-in speed-up:
 All numbers come from one machine (Apple M2, 8 GB) and are read from JSON files in [`results/`](results/);
 see [Results](#results) and [How the numbers were measured](#how-the-numbers-were-measured).
 
-**Try it in a minute** (macOS on Apple Silicon): `pip install "metal-attention @ git+https://github.com/YOUR-GITHUB-USER/metal-attention"`,
+**Try it in a minute** (macOS on Apple Silicon): `pip install "metal-attention @ git+https://github.com/Bunkets/metal-attention"`,
 then run the snippet in [Quick start](#quick-start). Or just [read the book (PDF)](book/pdf/metal-attention-book.pdf).
 
 ## Contents
@@ -73,7 +73,7 @@ then run the snippet in [Quick start](#quick-start). Or just [read the book (PDF
 
 The combined PDF is [`book/pdf/metal-attention-book.pdf`](book/pdf/metal-attention-book.pdf) (title page,
 contents, index of terms). Each chapter is also a separate PDF in [`book/pdf/`](book/pdf/), and every
-[GitHub Release](https://github.com/YOUR-GITHUB-USER/metal-attention/releases) has the PDFs attached. The book is
+[GitHub Release](https://github.com/Bunkets/metal-attention/releases) has the PDFs attached. The book is
 not included in the pip package.
 
 | # | chapter | PDF |
@@ -103,8 +103,8 @@ With pip, from GitHub:
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 
-pip install "metal-attention @ git+https://github.com/YOUR-GITHUB-USER/metal-attention"        # kernels only
-pip install "metal-attention[lm] @ git+https://github.com/YOUR-GITHUB-USER/metal-attention"    # + mlx-lm integration
+pip install "metal-attention @ git+https://github.com/Bunkets/metal-attention"        # kernels only
+pip install "metal-attention[lm] @ git+https://github.com/Bunkets/metal-attention"    # + mlx-lm integration
 ```
 
 * The core package depends only on `mlx` and `numpy`.
@@ -118,7 +118,7 @@ From a clone with [uv](https://docs.astral.sh/uv/), with the exact versions used
 this repository (pinned in `uv.lock`):
 
 ```bash
-git clone https://github.com/YOUR-GITHUB-USER/metal-attention
+git clone https://github.com/Bunkets/metal-attention
 cd metal-attention
 uv sync                 # Python 3.12 (.python-version) + package + mlx-lm + test/benchmark deps, from uv.lock
 uv run pytest -q        # kernels vs a float64 NumPy reference
@@ -420,7 +420,7 @@ If you use the code or the book, please cite:
   author       = {Tony Yang},
   title        = {{metal-attention}: Decode-Attention Kernels for {Apple Silicon}, from First Principles},
   year         = {2026},
-  url          = {https://github.com/YOUR-GITHUB-USER/metal-attention},
+  url          = {https://github.com/Bunkets/metal-attention},
   note         = {Version 0.1.0. Software and textbook}
 }
 ```

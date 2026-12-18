@@ -47,10 +47,10 @@ dependencies = [
 lm = ["mlx-lm>=0.32.2"]
 
 [project.urls]
-Homepage = "https://github.com/YOUR-GITHUB-USER/metal-attention"
-Repository = "https://github.com/YOUR-GITHUB-USER/metal-attention"
-Issues = "https://github.com/YOUR-GITHUB-USER/metal-attention/issues"
-Documentation = "https://github.com/YOUR-GITHUB-USER/metal-attention/blob/main/book/pdf/metal-attention-book.pdf"
+Homepage = "https://github.com/Bunkets/metal-attention"
+Repository = "https://github.com/Bunkets/metal-attention"
+Issues = "https://github.com/Bunkets/metal-attention/issues"
+Documentation = "https://github.com/Bunkets/metal-attention/blob/main/book/pdf/metal-attention-book.pdf"
 
 [build-system]
 requires = ["hatchling"]
