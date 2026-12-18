@@ -1,3 +1,3 @@
-"""metal-attention: hand-written decode-attention kernels for Apple Silicon."""
+"""metal-attention: custom decode-attention kernels for Apple Silicon."""
 
 __version__ = "0.1.0"

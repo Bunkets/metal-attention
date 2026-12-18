@@ -1,7 +1,7 @@
 [project]
 name = "metal-attention"
 version = "0.1.0"
-description = "Hand-written decode-attention kernels for Apple Silicon (Metal via MLX): flash-decoding, paged, quantized-KV and MLA"
+description = "Custom decode-attention kernels for Apple Silicon (Metal via MLX): flash-decoding, paged, quantized-KV and MLA"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 readme = "README.md"
@@ -23,7 +23,6 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: GPU",
     "Intended Audience :: Developers",
-    "Intended Audience :: Education",
     "Intended Audience :: Science/Research",
     "Operating System :: MacOS",
     "Operating System :: MacOS :: MacOS X",

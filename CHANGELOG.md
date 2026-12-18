@@ -7,9 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [0.1.0] - 2026-12-01
 
-First public release: hand-written decode-attention kernels for Apple Silicon (Metal, called from Python through
-MLX's `mx.fast.metal_kernel`), the benchmarks and raw results behind them, and an 8-chapter, 418-page textbook
-that builds everything from first principles.
+First public release: custom decode-attention kernels for Apple Silicon (Metal, called from Python through
+MLX's `mx.fast.metal_kernel`), the benchmarks and raw results behind them, and an 8-chapter, 418-page technical
+write-up.
 
 **Attached to this release:** the combined book `metal-attention-book.pdf` (title page, contents, index of terms)
 and the eight chapter PDFs (`ch00-roofline.pdf` … `ch07-kernel-to-model.pdf`). The book is licensed CC BY 4.0;
@@ -51,11 +51,10 @@ the code is Apache-2.0.
   interleaved rounds. Headline claims are additionally measured as **interleaved A/B ratios repeated in 5
   separate sessions** (`bench/ab_sessions.py`, `results/ab_summary.json`). Re-runs that check reproducibility
   are published beside the cited results (`results/rerun-2026-11-27-ac/`, `results/battery-2026-11-26/`).
-- **The book** (Typst sources in `book/`, PDFs in `book/pdf/`): 0 GPUs, Apple Silicon, and the Roofline;
+- **The technical write-up** (Typst sources in `book/`, PDFs in `book/pdf/`): 0 GPUs, Apple Silicon, and the Roofline;
   1 Writing Your First Metal Kernels; 2 Attention from Scratch; 3 Online Softmax and Flash Decoding; 4 Paging the
-  KV Cache; 5 Quantizing the Cache; 6 Multi-head Latent Attention; 7 From Kernel to Model. Each chapter has
-  learning objectives, derivations, line-by-line code walkthroughs, results with figures, the real bugs hit
-  during development, and exercises with full solutions.
+  KV Cache; 5 Quantizing the Cache; 6 Multi-head Latent Attention; 7 From Kernel to Model. Each chapter covers
+  derivations, code walkthroughs, results with figures and the bugs hit during development.
 - **Lab notebook** (`PROGRESS.md`): the development log and 25 bugs and lessons.
 
 ### Results in brief
@@ -65,7 +64,8 @@ deterministic and come from a battery-powered run); see the README and the book 
 
 - At L = 32768 the final flash-decoding kernel takes 2–6 % less time than `mx.fast.scaled_dot_product_attention` on
   the Llama-3.2-1B, Qwen2.5-1.5B and Llama-3-8B attention shapes, in every one of 5 A/B sessions (median ratios
-  0.936 / 0.978 / 0.968).
+  0.936 / 0.978 / 0.968), with 8 independent calls per evaluation. With one call per evaluation the ratios are
+  1.022 / 1.067 / 0.936 (one session): slower on two of the three shapes.
 - An 8-bit-key / 4-bit-value cache costs +0.8 % perplexity on Qwen2.5-1.5B (22.77 vs 22.59) at 44 % of the fp16
   bytes; int4 keys break the model (perplexity 3280).
 - MLA reduces the KV cache to 1,152 B per token per layer vs 10,240 B without it (DeepSeek-V2-Lite shape).
@@ -74,7 +74,7 @@ deterministic and come from a battery-powered run); see the README and the book 
 
 - **Not faster end to end:** in mlx-lm the fp16 path is 2.6 % slower per decode step than stock at 2048
   tokens (A/B ratio 1.026, slower in every session), on par at 512 tokens and 2.7–10 % slower at 2048–16384
-  tokens in single-session runs. This is a learning and reference implementation, not a drop-in speed-up.
+  tokens in single-session runs. This is not a drop-in speed-up for mlx-lm.
 - **Short contexts are slower:** the `auto` dispatch is 1.099× SDPA's time on the Qwen2.5-1.5B shape at
   L = 1024 (overhead-bound; at this length `auto` runs the single-kernel one-pass v1).
 - **Quantized cache is faster only on some shapes:** 0.801× / 0.805× of fp16 time (int8 / K8-V4) on Llama-3-8B

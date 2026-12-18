@@ -19,6 +19,11 @@ checked by 5-session interleaved A/B (results/ab_summary.json). Chapters 5–7 /
 | 7 | E2E integration & release | ✅ | ✅ 5 | ✅ (AC re-run 2026-12-01) | ✅ ch07 (56 pp) | ✅ |
 
 ## Log
+- 2026-12-17: **README repositioned as an engineering project.** Added docs/ARCHITECTURE.md, bench/plot_hero.py and
+  results/plots/hero.{png,svg}. Review found that the 32K win over SDPA holds for batched timing only (decode_flash
+  mode=single: 1.022 / 1.067 / 0.936), and that single-call times × 28 layers give about 88 % of the e2e gap at
+  8192/16384 (batched: about a third). README, ARCHITECTURE and CHANGELOG now say so. Open: Ch. 7 still uses the batched
+  attribution; confirm by timing a chain of 28 dependent attention calls.
 - 2026-12-01: **Phase 2 (publishability), v0.1.0 prepared.** Packaging: runtime deps loosened to mlx>=0.32.4,
   numpy>=2.0, mlx-lm moved to the `lm` extra (clear ImportError without it); exact pins kept in the uv `bench` group
   and uv.lock; wheel (67 KB) contains all 23 .metal kernels, sdist excludes book/ and results/; verified in a fresh
