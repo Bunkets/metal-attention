@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15]   # Apple Silicon (arm64) runners
+        os: [macos-15]   # Apple Silicon (arm64) runner (GitHub retired the macos-14 arm64 image)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -54,7 +54,24 @@ jobs:
       - name: pytest
         env:
           HF_HUB_OFFLINE: "1"
-        run: uv run pytest -q -rs
+        run: |
+          set -o pipefail
+          uv run pytest -q -rs -p no:cacheprovider 2>&1 | tee pytest.log
+
+      # Logs need a GitHub sign-in; the job summary is public. Show whether the
+      # Metal kernels actually ran on this runner.
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ matrix.os }}"
+            echo '```'
+            sw_vers | tr '\n' ' '; echo
+            uv run python -c "import mlx.core as mx; print('mlx', mx.__version__, '| metal available:', mx.metal.is_available())" 2>&1 || true
+            grep -E "^metal-attention|GPU" pytest.log | head -3 || true
+            tail -n 1 pytest.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   book:
     runs-on: ubuntu-latest

@@ -22,7 +22,7 @@ checked by 5-session interleaved A/B (results/ab_summary.json). Chapters 5–7 /
 - 2026-12-01: **Phase 2 (publishability), v0.1.0 prepared.** Packaging: runtime deps loosened to mlx>=0.32.4,
   numpy>=2.0, mlx-lm moved to the `lm` extra (clear ImportError without it); exact pins kept in the uv `bench` group
   and uv.lock; wheel (67 KB) contains all 23 .metal kernels, sdist excludes book/ and results/; verified in a fresh
-  pip venv from outside the repo. CI (.github/workflows/ci.yml, NOT yet run on GitHub): pytest on macos-14/15
+  pip venv from outside the repo. CI (.github/workflows/ci.yml): pytest on macos-15 (macos-14 arm64 image is retired on GitHub; first run 2026-12-18: book + macos-15 green)
   (conftest probes for a usable Metal device and skips the 1349 GPU tests with a reason if absent;
   METAL_ATTENTION_REQUIRE_GPU=1 makes that a failure; model tests skip offline) + book build on Ubuntu.
   README rewritten for strangers (honest first screen: learning/reference implementation, slower than stock end
